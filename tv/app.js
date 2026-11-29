@@ -1,6 +1,7 @@
-// Erg TV: the big screen in front of the erg. The hero is a live split
-// breakdown of the current piece (what the PM5 itself doesn't show), with
-// the live split / rate / HR / distance in a strip on the right.
+// Erg TV: the big screen in front of the erg. Three pages behind a thin
+// strip at the top (nav.js): Setup (today's plan, session type, boat),
+// Race (live split breakdown of the current piece plus live split / rate /
+// HR / distance tiles) and Finish (pieces, RPE, saving to the log).
 //
 // Runs two ways:
 //   - inside the Android TV app (android/): PM5Native, auto-connects
@@ -28,6 +29,7 @@ const todayKey = () => {
 
 // ---------- targets: plan for today, remote override on top ----------
 let planDay = null;                      // from today.json
+let planDays = {};                       // every day in today.json (the 2k countdown)
 let planSource = 'none';                 // 'live' | 'bundled' | 'none'
 let manual = saved.manual?.date === todayKey() ? saved.manual : null;   // { date, preset, shift, boat }
 let freeBoat = Number.isFinite(saved.freeBoat) ? saved.freeBoat : null;  // PM5-only boat, kept across days
@@ -62,6 +64,7 @@ async function loadPlan() {
             if (!res.ok) continue;
             const plan = await res.json();
             planDay = plan.days?.[todayKey()] ?? null;
+            planDays = plan.days ?? {};
             planSource = url.startsWith('http') ? 'live' : 'bundled';
             queueRender();
             return;
@@ -111,6 +114,7 @@ function noteSession() {
     if (!session.startedAt && tracker.pieces.length) session.startedAt = new Date().toISOString();
     if (tracker.finished && !session.finishedAt && tracker.pieces.some(p => p.splits.length)) {
         session.finishedAt = Date.now();
+        finishTab = null;
         slog(`finished: RPE prompt up; strokes=${session.strokes.strokeCount} curves=${session.strokes.curves} order: ${session.strokes.trace.join(', ')}`);
         scheduleSave(RPE_WAIT);
         saveDraft();
@@ -163,6 +167,7 @@ function saveSession() {
     saveTimer = null;
     if (session.saved) return;
     const summary = buildSummary(session.rpe);
+    lastSaved = summary;
     const name = summaryLogic.fileName(summary);
     console.info(`[ergtv] session file ${name} rpe=${session.rpe ?? 'skipped'}`);
     if (window.PM5Android?.saveWorkout) {
@@ -264,7 +269,6 @@ function renderBreakdown(t, hasTarget) {
     const resting = tvLogic.isRest(state.workoutState);
     const finished = tvLogic.isFinished(state.workoutState);
     const rowsEl = $('#bd-rows');
-    renderRpe();
 
     if (!piece) {
         setText($('#bd-title'), 'Ready');
@@ -425,27 +429,37 @@ function renderSummary(t, hasTarget) {
     setText($('#bd-pieces'), !sv ? (session.rpeDone ? 'Saving to Erg TV log…' : '')
         : sv === 'saving' ? `${rpeTxt}Saving to Erg TV log…`
         : sv.ok ? `${rpeTxt}Saved to Erg TV log ✓ · not sent to Concept2 Logbook` : `${rpeTxt}Not in Erg TV log yet: ${sv.msg}`);
-    renderRpe();
 }
 
-// RPE picker on the summary screen, until the session file is saved.
-function renderRpe() {
+// RPE picker on the Finish page: asks until the session file is saved,
+// then shows what was saved.
+const rpeAsking = () => tracker.finished && !!session.finishedAt && !session.saved && !session.rpeDone;
+
+function renderRpe(view) {
     const el = $('#rpe');
-    const asking = tracker.finished && !!session.finishedAt && !session.saved && !session.rpeDone;
-    el.hidden = !asking;
-    if (!asking) return;
+    el.hidden = !view;
+    if (!view) return;
     const boxes = $('#rpe-scale');
     if (boxes.children.length !== 10) {
         boxes.replaceChildren(...Array.from({ length: 10 }, (_, i) => {
             const b = document.createElement('span'); b.textContent = String(i + 1); return b;
         }));
     }
-    [...boxes.children].forEach((b, i) => b.classList.toggle('on', session.rpe === i + 1));
-    setText($('#rpe-word'), summaryLogic.rpeWord(session.rpe));
-    const left = Math.max(0, Math.ceil((RPE_WAIT - (Date.now() - session.finishedAt)) / 1000));
-    setText($('#rpe-hint'), session.rpe
-        ? `OK save · saves anyway in ${tvLogic.formatClock(left)}`
-        : `← → or 1–0 pick · OK skip · saves without it in ${tvLogic.formatClock(left)}`);
+    const rpe = view.rpe;
+    [...boxes.children].forEach((b, i) => b.classList.toggle('on', rpe === i + 1));
+    el.dataset.state = view.asking ? 'asking' : 'saved';
+    if (view.asking) {
+        setText($('#rpe-title'), 'How hard was that?');
+        setText($('#rpe-word'), rpe ? `${rpe} · ${summaryLogic.rpeWord(rpe)}` : '');
+        const left = Math.max(0, Math.ceil((RPE_WAIT - (Date.now() - session.finishedAt)) / 1000));
+        setText($('#rpe-hint'), rpe
+            ? `OK save · nothing on the PM5 clears this · saves anyway in ${tvLogic.formatClock(left)}`
+            : `← → or 1–0 pick · OK skip · saves without it in ${tvLogic.formatClock(left)}`);
+    } else {
+        setText($('#rpe-title'), rpe ? `RPE ${rpe} saved` : view.saving ? 'Saving…' : 'No RPE');
+        setText($('#rpe-word'), rpe ? summaryLogic.rpeWord(rpe) : '');
+        setText($('#rpe-hint'), view.saved?.ok ? '← → today vs last time · Back opens the pages · rowing again starts a new session' : 'Back opens the pages · rowing again starts a new session');
+    }
 }
 
 // ---------- rest coaching cards (#10) ----------
@@ -583,10 +597,301 @@ function render() {
     warn.hidden = !diff.length;
     setText(warn, diff.length ? `Doesn't match the plan: ${diff.join(' · ')}` : '');
     renderTargetText(t, hasTarget);
-    renderBreakdown(t, hasTarget);
-    renderLive(t, hasTarget);
-    renderCoach(t);
-    renderWods(t);
+    nav = navLogic.follow(nav, phaseNow());
+    renderStrip();
+    for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
+    if (nav.page === 'race') {
+        renderBreakdown(t, hasTarget);
+        renderLive(t, hasTarget);
+        renderCoach(t);
+    } else if (nav.page === 'setup') {
+        renderSetup(t, hasTarget, chunk, diff);
+        renderWods(t);
+    } else {
+        renderFinish();
+    }
+}
+
+// ---------- pages and the strip (nav.js) ----------
+const pageEl = { setup: 'page-setup', race: 'board', finish: 'page-finish' };
+let nav = navLogic.initial();
+const conn = { text: 'Starting…', kind: '' };
+const phaseNow = () => navLogic.phase({ rowed: !!session.startedAt, finished: !!session.finishedAt, saved: session.saved });
+
+function renderStrip() {
+    const phase = phaseNow();
+    const strip = $('#strip');
+    strip.dataset.focus = nav.focus;
+    if (navLogic.locked(phase)) strip.dataset.locked = ''; else delete strip.dataset.locked;
+    for (const tab of strip.querySelectorAll('.tab')) {
+        const pg = tab.dataset.page;
+        tab.classList.toggle('current', pg === nav.page);
+        tab.classList.toggle('sel', pg === nav.sel);
+        if (pg === 'finish' && navLogic.needsYou(phase) && nav.page !== 'finish') tab.dataset.attn = ''; else delete tab.dataset.attn;
+    }
+    const st = nav.focus === 'strip' ? (navLogic.locked(phase) ? { text: 'Pages unlock after the last piece', kind: '' } : { text: '← → page · OK open · Back close app', kind: 'hint' })
+        : navLogic.locked(phase) ? { text: 'Pages unlock after the last piece', kind: '' }
+        : navLogic.needsYou(phase) ? { text: 'Session not saved yet', kind: 'warn' }
+        : conn;
+    $('#strip-status').dataset.kind = st.kind;
+    setText($('#strip-status-text'), st.text);
+    setText($('#strip-clock'), new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+}
+
+const lengthText = (kind, v) => kind === 'time' ? tvLogic.formatClock(v) : `${v}m`;
+
+function renderSetup(t, hasTarget, chunk, diff) {
+    const d = new Date();
+    const src = t.fromPlan ? (planSource === 'live' ? 'from your plan' : 'from your plan (saved copy)')
+        : manual?.preset ? 'picked on the remote' : planDay ? 'from your plan' : 'no plan for today';
+    setText($('#su-sub'), `${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })} · ${src}`);
+    const kind = tvLogic.PRESETS[t.preset]?.label ?? '';
+    setText($('#su-kind'), kind);
+    const piece = t.fromPlan ? planDay?.piece : null;
+    const spec = $('#su-spec');
+    // The plan's piece, else what the PM5 is set to, else a nudge.
+    const pm5Piece = chunk?.total > 0 ? { kind: chunk.kind, total: chunk.total, rest: tracker.restSeconds } : null;
+    const shown = piece?.total > 0 ? piece : pm5Piece;
+    const specKey = JSON.stringify([shown, t.fromPlan && t.label]);
+    if (spec.dataset.key !== specKey) {
+        spec.dataset.key = specKey;
+        const small = document.createElement('span'); small.className = 'rest';
+        if (shown) {
+            const reps = shown.reps > 1 ? `${shown.reps} × ` : '';
+            small.textContent = shown.rest > 0 ? ` / ${tvLogic.formatClock(shown.rest)} rest` : '';
+            spec.replaceChildren(`${reps}${lengthText(shown.kind, shown.total)}`, small);
+        } else if (t.fromPlan && t.label) {
+            spec.textContent = t.label;
+        } else {
+            small.textContent = 'Set a workout on the PM5';
+            spec.replaceChildren(small);
+        }
+    }
+    setText($('#su-band'), hasTarget ? `${tvLogic.formatPace(t.fast)}–${tvLogic.formatPace(t.slow)}` : '—');
+    setText($('#su-rate'), Number.isFinite(t.rateLo) ? `${t.rateLo}–${t.rateHi}` : '—');
+    setText($('#su-boat'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
+    $('#su-hr').parentElement.hidden = t.preset !== 'zone2';
+    setText($('#su-hr'), `${hrBounds[0]}–${hrBounds[1] - 1}`);
+    const notes = t.fromPlan ? planDay?.notes ?? [] : [];
+    $('#su-notes-box').hidden = !notes.length;
+    const nk = notes.join('|');
+    if ($('#su-notes').dataset.key !== nk) {
+        $('#su-notes').dataset.key = nk;
+        $('#su-notes').replaceChildren(...notes.map(n => { const li = document.createElement('li'); li.textContent = n; return li; }));
+    }
+    $('#su-plan').hidden = showingWods(t);
+
+    // What the PM5 is set to, against the plan
+    const pm5 = $('#su-pm5');
+    if (!chunk) { pm5.dataset.kind = ''; setText($('#su-pm5-text'), 'PM5: nothing set yet'); }
+    else {
+        const what = chunk.total > 0 ? lengthText(chunk.kind, chunk.total) : 'Just row';
+        const rest = tracker.restSeconds ? `, ${tvLogic.formatClock(tracker.restSeconds)} rest` : '';
+        if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
+        else { pm5.dataset.kind = 'ok'; setText($('#su-pm5-text'), `PM5: ${what}${rest}${piece ? ' · matches the plan' : ''}`); }
+    }
+
+    setText($('#su-type'), kind);
+    setText($('#su-boat-big'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
+    setText($('#su-boat-note'), !Number.isFinite(t.boat) ? (t.preset === 'free' ? '↑ sets one at 2:10' : '')
+        : t.boatOnly ? `±${tvLogic.BOAT_BAND}s band` : Math.abs(t.boat - tvLogic.bandMid(t.fast, t.slow)) < 0.05 ? 'middle of the band' : 'inside the band');
+    const zone = tvLogic.hrZone(state.heartRate, hrBounds);
+    setText($('#su-hr-now'), zone ? String(state.heartRate) : '--');
+    setText($('#su-hr-note'), zone ? `zone ${zone}` : 'no strap yet');
+}
+
+// What the Finish page shows: the workout that just ended (live, until a
+// new one starts), else the last one finished since the app opened.
+let lastFinish = null;
+function finishView() {
+    if (session.finishedAt) {
+        lastFinish = {
+            summary: summaryLogic.build(tracker, target(), { startedAt: session.startedAt, rpe: session.rpe, date: todayKey() }),
+            target: target(), rpe: session.rpe, asking: rpeAsking(),
+            saving: !session.saved || session.saved === 'saving', saved: session.saved,
+        };
+    }
+    return lastFinish;
+}
+
+// The Finish page's second view (after the save): today vs the last
+// similar row, from the session files kept on the TV.
+let lastSaved = null;           // the full session file last saved (with strokes)
+let finishTab = null;           // 'pieces' | 'compare' (null: pick by state)
+let cmpCache = { key: null, data: null };
+
+function recentFiles() {
+    if (window.pm5tvRecent) return window.pm5tvRecent;      // desktop testing hook
+    try { return JSON.parse(window.PM5Android?.recentWorkouts?.(30) ?? '[]'); } catch { return []; }
+}
+
+function compareData(v) {
+    const key = `${v.summary.startedAt}|${lastSaved?.startedAt ?? ''}`;
+    if (cmpCache.data && cmpCache.key === key) return cmpCache.data;
+    const today = lastSaved?.startedAt === key ? lastSaved : v.summary;
+    const files = recentFiles();
+    const last = compareLogic.pickLast(today, files);
+    const zone = [hrBounds[0], hrBounds[1] - 1];
+    const rows = compareLogic.rows(today, last, zone);
+    const data = {
+        today, last, rows, zone, verdict: last ? compareLogic.verdict(rows) : null,
+        test: compareLogic.nextTest(planDays, todayKey()), proj: compareLogic.projected2k(files),
+    };
+    slog(`compare: ${files.length} files on TV, last=${last?.startedAt ?? 'none'} verdict=${data.verdict?.word ?? '-'}`);
+    cmpCache = { key, data };
+    return data;
+}
+
+function renderFinish() {
+    const v = finishView();
+    const savedOk = !!(v && v.saved && v.saved !== 'saving' && v.saved.ok);
+    const view = savedOk ? (finishTab ?? 'compare') : 'pieces';
+    $('#page-finish').dataset.view = view;
+    if (view === 'compare') { renderCompare(v); return; }
+    const rowsEl = $('#fin-rows');
+    if (!v) {
+        setText($('#fin-title'), 'No workout yet');
+        setText($('#fin-sub'), 'Row a workout and its pieces, RPE and log status show up here');
+        rowsEl.replaceChildren();
+        renderRpe(null);
+        setText($('#fin-avg'), ''); setText($('#fin-spread'), ''); setText($('#fin-total'), '');
+        $('#fin-log').dataset.state = 'none'; setText($('#fin-log-title'), ''); setText($('#fin-log-sub'), '');
+        return;
+    }
+    const { summary: sm, target: t } = v;
+    const hasTarget = Number.isFinite(t.fast) && Number.isFinite(t.slow);
+    setText($('#fin-title'), 'Workout done');
+    setText($('#fin-sub'), `${tvLogic.PRESETS[t.preset]?.label ?? ''} · ${sm.totals.distance.toLocaleString()}m in ${tvLogic.formatClock(sm.totals.time)}`);
+    rowsEl.style.setProperty('--rows', String(Math.max(sm.pieces.length, 4)));
+    rowsEl.replaceChildren(...sm.pieces.map(p => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const len = p.kind === 'just-row' ? `${p.distance}m` : lengthText(p.kind, p.total);
+        const cells = [
+            ['mark', `P${p.n} ${len}`],
+            ['pace', Number.isFinite(p.avgPace) ? tvLogic.formatPace(p.avgPace) : ''],
+            ['vs', ''],
+            ['vs', p.spread !== null ? `${p.spread.toFixed(1)}s` : ''],
+            ['rate', p.rate ? String(p.rate) : ''],
+            ['hr', p.hr ? String(p.hr) : ''],
+        ];
+        const spans = cells.map(([c, text]) => { const sp = document.createElement('span'); sp.className = c; sp.textContent = text; return sp; });
+        if (hasTarget && p.kind !== 'just-row' && Number.isFinite(p.avgPace)) {
+            const vt = vsTargetCell(p.avgPace, t);
+            spans[1].dataset.status = vt.status;
+            spans[2].textContent = vt.text;
+            spans[2].dataset.status = vt.status;
+        }
+        row.append(...spans);
+        return row;
+    }));
+    renderRpe(v);
+    setText($('#fin-avg'), Number.isFinite(sm.totals.avgPace) ? tvLogic.formatPace(sm.totals.avgPace) : '-:--.-');
+    setText($('#fin-spread'), sm.totals.spread !== null ? `spread ${sm.totals.spread.toFixed(1)}s between pieces` : '');
+    setText($('#fin-total'), `${sm.totals.distance.toLocaleString()}m`);
+    const sv = v.saved;
+    const log = $('#fin-log');
+    if (!sv || sv === 'saving') {
+        log.dataset.state = 'wait';
+        setText($('#fin-log-title'), sv === 'saving' ? 'Saving…' : 'Not saved yet');
+        setText($('#fin-log-sub'), sv === 'saving' ? 'Sending it to your Erg TV log' : 'Draft kept on the TV · saves even without RPE');
+    } else if (sv.ok) {
+        log.dataset.state = 'ok';
+        setText($('#fin-log-title'), 'Saved ✓');
+        setText($('#fin-log-sub'), `${v.rpe ? `RPE ${v.rpe} · ` : ''}in your Erg TV log · not sent to Concept2 Logbook`);
+    } else {
+        log.dataset.state = 'fail';
+        setText($('#fin-log-title'), 'Not in your log yet');
+        setText($('#fin-log-sub'), sv.msg ?? '');
+    }
+}
+
+const fmtDate = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+
+function cmpValue(key, v) {
+    if (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))) return '—';
+    switch (key) {
+        case 'creep': return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
+        case 'zone': return `${v.inZone}/${v.total}`;
+        case 'wpb': return v.toFixed(2);
+        case 'pace': return tvLogic.formatPace(v);
+        case 'spread': return `${v.toFixed(1)}s`;
+        default: return String(v);
+    }
+}
+
+function renderCompare(v) {
+    const c = compareData(v);
+    const t = c.today;
+    const kind = tvLogic.PRESETS[t.plan?.preset]?.label ?? 'Workout';
+    setText($('#cmp-sub'), `${kind} · ${tvLogic.formatClock(t.totals.time)} · ${t.totals.distance.toLocaleString()}m`);
+    const lastName = c.last ? `Last ${tvLogic.PRESETS[c.last.plan?.preset]?.label ?? 'row'} · ${fmtDate(c.last.startedAt)}` : 'No earlier row on the TV';
+    setText($('#cmp-with'), lastName);
+    setText($('#cmp-last-h'), c.last ? fmtDate(c.last.startedAt) : '');
+    const key = JSON.stringify(c.rows.map(r => [r.key, r.today, r.last, r.change]));
+    const rowsEl = $('#cmp-rows');
+    if (rowsEl.dataset.key !== key) {
+        rowsEl.dataset.key = key;
+        rowsEl.replaceChildren(...c.rows.map(r => {
+            const row = document.createElement('div'); row.className = 'cmp-row';
+            const cell = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
+            const td = cell('td', cmpValue(r.key, r.today)); td.dataset.k = r.key;
+            const ch = cell('ch', c.last && r.change ? r.change : ''); ch.dataset.c = r.change ?? '';
+            row.append(cell('lab', r.label), td, cell('ls', c.last ? cmpValue(r.key, r.last) : ''), ch);
+            return row;
+        }));
+    }
+    const pace = c.rows.find(r => r.key === 'pace');
+    const boat = t.plan?.boat;
+    setText($('#cmp-note'), pace?.change === 'easier' && Number.isFinite(boat)
+        ? `Pace was ${(pace.today - pace.last).toFixed(1)}s easier on purpose: the boat was set to ${tvLogic.formatPace(boat)}.`
+        : v.rpe ? `RPE ${v.rpe} · ${summaryLogic.rpeWord(v.rpe)} · saved to your Erg TV log ✓` : 'Saved to your Erg TV log ✓');
+    const vd = c.verdict;
+    $('#cmp-verdict').dataset.tone = vd?.tone ?? 'same';
+    setText($('#cmp-word'), vd?.word ?? (c.last ? 'Logged' : 'First one'));
+    setText($('#cmp-line'), vd?.line ?? (c.last ? '' : 'Next time this kind of row gets compared with today.'));
+    setText($('#cmp-chart-h'), c.last ? `Heart rate · today vs ${fmtDate(c.last.startedAt)}` : 'Heart rate · today');
+    drawHrChart(c);
+    $('#cmp-test').hidden = !c.test;
+    if (c.test) {
+        setText($('#cmp-test-h'), `2k test · ${fmtDate(c.test.date + 'T12:00:00')}`);
+        setText($('#cmp-test-proj'), c.proj ? `Projected ${tvLogic.formatClock(c.proj.lo)}–${tvLogic.formatClock(c.proj.hi)}` : 'Projection after a broken 2k');
+        setText($('#cmp-test-days'), c.test.days === 0 ? 'Today' : `${c.test.days} day${c.test.days === 1 ? '' : 's'}`);
+    }
+}
+
+// HR over the workout: today solid, last time dashed, Zone 2 band shaded.
+function drawHrChart(c) {
+    const svg = $('#cmp-chart');
+    const key = c.today.startedAt + (c.last?.startedAt ?? '');
+    if (svg.dataset.key === key) return;
+    svg.dataset.key = key;
+    const thin = (series) => {
+        // one point per half minute, averaged, so long rows stay light
+        const out = new Map();
+        for (const p of series) { const k = Math.round(p.min * 2) / 2; const o = out.get(k) ?? { s: 0, n: 0 }; o.s += p.hr; o.n++; out.set(k, o); }
+        return [...out].map(([min, o]) => ({ min, hr: o.s / o.n })).sort((a, b) => a.min - b.min);
+    };
+    const a = thin(compareLogic.hrSeries(c.today));
+    const b = c.last ? thin(compareLogic.hrSeries(c.last)) : [];
+    const all = [...a, ...b];
+    if (!all.length) { svg.replaceChildren(); return; }
+    const W = 480, H = 170, L = 6, R = 40, T = 10, B = 22;
+    const maxMin = Math.max(...all.map(p => p.min), (c.today.totals?.time ?? 0) / 60, (c.last?.totals?.time ?? 0) / 60, 1);
+    const lo = Math.min(c.zone[0] - 8, ...all.map(p => p.hr)), hi = Math.max(c.zone[1] + 6, ...all.map(p => p.hr));
+    const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text) e.textContent = text; return e; };
+    const line = (pts, attrs) => el('polyline', { points: pts.map(p => `${x(p.min).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' '), fill: 'none', ...attrs });
+    svg.replaceChildren(
+        el('rect', { x: L, y: y(c.zone[1]), width: W - L - R, height: y(c.zone[0]) - y(c.zone[1]), fill: 'rgba(61,220,151,.13)' }),
+        el('text', { x: W - R + 4, y: y(c.zone[1]) + 4, fill: '#3ddc97' }, String(c.zone[1])),
+        el('text', { x: W - R + 4, y: y(c.zone[0]) + 4, fill: '#3ddc97' }, String(c.zone[0])),
+        ...(b.length ? [line(b, { stroke: '#8d9bb5', 'stroke-width': 2, 'stroke-dasharray': '6 5' })] : []),
+        line(a, { stroke: '#ff5a5f', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }),
+        el('text', { x: L, y: H - 4 }, '0'),
+        el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
+    );
 }
 
 // Header target: the band with a tick for the boat, or the PM5-only boat.
@@ -617,6 +922,11 @@ function showConn(title, sub) {
 
 function onNativeState(e) {
     const { state: st, name, message } = e.data || {};
+    Object.assign(conn, st === 'connected' ? { text: 'PM5 connected', kind: 'ok' }
+        : st === 'scanning' ? { text: 'Looking for the PM5', kind: '' }
+        : st === 'connecting' ? { text: 'Connecting…', kind: '' }
+        : { text: st === 'error' ? 'Bluetooth problem' : 'PM5 not connected', kind: 'warn' });
+    queueRender();
     if (st === 'scanning') showConn('Looking for your PM5…', 'On the PM5: More Options → Turn Wireless ON');
     else if (st === 'connecting') showConn(`Connecting to ${name || 'PM5'}…`);
     else if (st === 'connected') showConn(null);
@@ -629,10 +939,10 @@ const wire = (m) => {
     m.addEventListener('connected', () => {
         const events = m.MESSAGE_EVENTS ?? m.constructor.MESSAGE_EVENTS;
         for (const type of events) m.addEventListener(type, onData);
-        if (!NATIVE) { showConn(null); $('#connect').textContent = 'Disconnect'; scheduleToolbarHide(); }
+        if (!NATIVE) { showConn(null); $('#connect').textContent = 'Disconnect'; scheduleToolbarHide(); Object.assign(conn, { text: 'PM5 connected', kind: 'ok' }); }
     });
     m.addEventListener('disconnected', () => {
-        if (!NATIVE) { $('#connect').textContent = 'Connect'; showToolbar(); }
+        if (!NATIVE) { $('#connect').textContent = 'Connect'; showToolbar(); Object.assign(conn, { text: 'PM5 not connected', kind: '' }); }
     });
     m.addEventListener('native-state', onNativeState);
     initWakeLock(m);
@@ -671,7 +981,7 @@ function startWeb(kind) {
 let helpTimer = null;
 function toast(text) {
     let el = $('#toast');
-    if (!el) { el = document.createElement('div'); el.id = 'toast'; $('#board').appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
     el.textContent = text;
     el.style.opacity = '1';
     clearTimeout(el._t);
@@ -714,16 +1024,45 @@ const arrowsLocked = (key) => {
     return !!p && tracker.working && !tracker.finished && !!p.last && (p.last.d - p.origin.d) > 20;
 };
 
+// Remote Back (Android: MainActivity asks here first; desktop: Esc).
+// Returns true when the page used it, false when the app should close.
+window.ergtvBack = () => {
+    const r = navLogic.key(nav, 'Back', { phase: phaseNow(), now: Date.now() });
+    nav = r.nav;
+    slog(`nav back -> focus=${nav.focus} page=${nav.page}${r.action ? ` ${r.action}` : ''}`);
+    queueRender();
+    return r.action !== 'close';
+};
+
 function onKey(e) {
     nudgeToolbar();
-    if (tracker.finished || session.finishedAt) slog(`key ${e.key} finished=${tracker.finished} asking=${!$('#rpe').hidden}`);
-    if (e.key.startsWith('Arrow') && arrowsLocked(e.key)) {
-        toast('Remote locked while rowing. Change it in the rest.');
-        e.preventDefault();
-        return;
+    if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') {
+        if (!window.ergtvBack() && !NATIVE) toast('Back again would close the app on the TV');
+        e.preventDefault(); return;
     }
-    // Summary screen: arrows and digits pick the RPE, OK saves the session.
-    if (tracker.finished && session.finishedAt && !session.saved && !session.rpeDone) {
+    // The strip has the focus: arrows pick a page, OK opens it.
+    if (nav.focus === 'strip') {
+        const r = navLogic.key(nav, e.key, { phase: phaseNow(), now: Date.now() });
+        nav = r.nav;
+        if (r.action === 'locked') toast('Pages unlock after the last piece');
+        if (r.handled) { slog(`nav ${e.key} -> page=${nav.page} sel=${nav.sel} focus=${nav.focus}`); queueRender(); e.preventDefault(); return; }
+    }
+    if (tracker.finished || session.finishedAt) slog(`key ${e.key} page=${nav.page} finished=${tracker.finished} asking=${rpeAsking()}`);
+    if (nav.page === 'finish') { onFinishKey(e); return; }
+    if (nav.page === 'setup') { onSetupKey(e); return; }
+    onRaceKey(e);
+}
+
+const toggleHelp = () => {
+    const h = $('#help');
+    h.hidden = !h.hidden;
+    clearTimeout(helpTimer);
+    if (!h.hidden) helpTimer = setTimeout(() => { h.hidden = true; }, 10000);
+};
+
+// Finish: arrows and digits pick the RPE, OK saves the session.
+function onFinishKey(e) {
+    if (rpeAsking()) {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
         const digit = summaryLogic.rpeFromKey(e.key);
         if (step || digit || e.key === 'Enter') {
@@ -734,17 +1073,16 @@ function onKey(e) {
             queueRender(); e.preventDefault(); return;
         }
     }
-    // During a long rest the arrows flip coaching cards and OK hides them.
-    const longRest = tvLogic.isRest(state.workoutState) && !tracker.finished
-        && coachLogic.visible({ resting: true, restSeconds: tracker.restSeconds, restLeft: state.restTime, dismissed: false });
-    if (coach.shown && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        coach.page += e.key === 'ArrowRight' ? 1 : -1;
+    const v = lastFinish;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && v?.saved?.ok) {
+        finishTab = ($('#page-finish').dataset.view === 'compare') ? 'pieces' : 'compare';
         queueRender(); e.preventDefault(); return;
     }
-    if (longRest && e.key === 'Enter') {
-        coach.dismissed = !coach.dismissed;
-        queueRender(); e.preventDefault(); return;
-    }
+    if (e.key === 'Enter') { toggleHelp(); e.preventDefault(); }
+}
+
+// Setup: ← → session type, ↑ ↓ the pace boat (or workout ideas in PM5 only).
+function onSetupKey(e) {
     switch (e.key) {
         case 'ArrowLeft': changePreset(-1); break;
         case 'ArrowRight': changePreset(1); break;
@@ -756,13 +1094,40 @@ function onKey(e) {
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
             else moveBoat(1);                         // slower
             break;
-        case 'Enter': {
-            const h = $('#help');
-            h.hidden = !h.hidden;
-            clearTimeout(helpTimer);
-            if (!h.hidden) helpTimer = setTimeout(() => { h.hidden = true; }, 8000);
+        case 'Enter': toggleHelp(); break;
+        case 'f': if (!NATIVE) toggleFullscreen(); break;
+        default: return;
+    }
+    e.preventDefault();
+}
+
+// Race: the boat between pieces, coaching cards in a long rest.
+function onRaceKey(e) {
+    if (e.key.startsWith('Arrow') && arrowsLocked(e.key)) {
+        toast('Remote locked while rowing. Change it in the rest.');
+        e.preventDefault();
+        return;
+    }
+    const longRest = tvLogic.isRest(state.workoutState) && !tracker.finished
+        && coachLogic.visible({ resting: true, restSeconds: tracker.restSeconds, restLeft: state.restTime, dismissed: false });
+    if (coach.shown && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        coach.page += e.key === 'ArrowRight' ? 1 : -1;
+        queueRender(); e.preventDefault(); return;
+    }
+    if (longRest && e.key === 'Enter') {
+        coach.dismissed = !coach.dismissed;
+        queueRender(); e.preventDefault(); return;
+    }
+    switch (e.key) {
+        case 'ArrowLeft':
+        case 'ArrowRight':
+            // before the first stroke only; the session type lives on Setup
+            if (phaseNow() === 'setup') changePreset(e.key === 'ArrowRight' ? 1 : -1);
+            else toast('Session type is on Setup');
             break;
-        }
+        case 'ArrowUp': moveBoat(-1); break;
+        case 'ArrowDown': moveBoat(1); break;
+        case 'Enter': toggleHelp(); break;
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;
     }
@@ -789,6 +1154,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', onKey);
     loadPlan();
     render();
+    // clock, the strip's 5s idle timeout and the RPE countdown
+    setInterval(() => { nav = navLogic.tick(nav, Date.now()); queueRender(); }, 1000);
 
     if (NATIVE) {
         startNative();

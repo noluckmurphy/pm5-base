@@ -10,6 +10,7 @@ import android.util.Base64
 import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -122,6 +123,9 @@ class MainActivity : Activity() {
         fun saveDraft(name: String, json: String) = saver.saveDraft(name, json)
 
         @JavascriptInterface
+        fun recentWorkouts(limit: Int): String = try { saver.recent(limit) } catch (e: Exception) { "[]" }
+
+        @JavascriptInterface
         fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     }
 
@@ -172,6 +176,24 @@ class MainActivity : Activity() {
         link.stop()
         web.destroy()
         super.onDestroy()
+    }
+
+    // Back goes to the page first: it lights the page strip (tv/nav.js), and
+    // only Back on the strip closes the app. The page answers through
+    // window.ergtvBack(): true = it used the key, false = close.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && ::web.isInitialized) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                web.evaluateJavascript("(window.ergtvBack ? window.ergtvBack() : false)") { result ->
+                    if (result != "true") {
+                        AppLog.i("back: closing")
+                        finish()
+                    }
+                }
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     @Suppress("DEPRECATION")
