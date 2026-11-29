@@ -20,7 +20,7 @@
 //     splits: [{ mark, pace, rate, hr, source }],
 //   }],
 //   totals: { distance, time, avgPace, spread },   // spread across piece averages
-//   strokes: null,                     // reserved: [{ t, d, pace, rate, hr, watts }]
+//   strokes: [...] | null,             // one entry per stroke plus rest HR samples; see tv/strokes.js
 // }
 
 const summaryLogic = {
@@ -127,7 +127,7 @@ const summaryLogic = {
                 avgPace: distance > 0 ? summaryLogic.pace((time * 500) / distance) : null,
                 spread: avgs.length > 1 ? r(Math.max(...avgs) - Math.min(...avgs)) : null,
             },
-            strokes: null,
+            strokes: extra.strokes ?? null,
         };
     },
 
