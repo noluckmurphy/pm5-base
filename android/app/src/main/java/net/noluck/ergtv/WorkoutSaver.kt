@@ -65,7 +65,7 @@ class WorkoutSaver(private val context: Context, private val onResult: (String, 
      * last similar row from these.
      */
     fun recent(limit: Int): String {
-        val files = (sent.listFiles().orEmpty() + pending.listFiles().orEmpty())
+        val files = (sent.listFiles()?.toList().orEmpty() + pending.listFiles()?.toList().orEmpty())
             .filter { SAFE_NAME.matches(it.name) }
             .distinctBy { it.name }
             .sortedByDescending { it.name }
