@@ -100,7 +100,7 @@ const resetSession = () => { state = {}; tracker.reset(); session = newSession()
 // writes the file to the TV and uploads it to the repo's workout-logs branch.
 const SAVE_DELAY = 5000;
 const RPE_WAIT = 120000;
-const newSession = () => ({ startedAt: null, finishedAt: null, rpe: null, rpeDone: false, saved: null, gen: tracker.generation ?? 0 });
+const newSession = () => ({ startedAt: null, finishedAt: null, rpe: null, rpeDone: false, saved: null, gen: tracker.generation ?? 0, strokes: new StrokeLog() });
 let session = newSession();     // saved: null | 'saving' | { ok, msg, name }
 let saveTimer = null;
 let rpeTicker = null;
@@ -111,7 +111,7 @@ function noteSession() {
     if (!session.startedAt && tracker.pieces.length) session.startedAt = new Date().toISOString();
     if (tracker.finished && !session.finishedAt && tracker.pieces.some(p => p.splits.length)) {
         session.finishedAt = Date.now();
-        slog('finished: RPE prompt up');
+        slog(`finished: RPE prompt up; strokes=${session.strokes.strokeCount} curves=${session.strokes.curves} order: ${session.strokes.trace.join(', ')}`);
         scheduleSave(RPE_WAIT);
         saveDraft();
         clearInterval(rpeTicker);
@@ -141,6 +141,7 @@ function buildSummary(rpe) {
     return summaryLogic.build(tracker, target(), {
         startedAt: session.startedAt, endedAt: new Date().toISOString(),
         date: todayKey(), planSource, appVersion, rpe,
+        strokes: session.strokes.toJSON(),
     });
 }
 
@@ -212,6 +213,9 @@ const onData = (event) => {
     diag.note(d);
     tracker.update(d);
     noteSession();
+    if (!session.saved && tracker.pieces.length) {
+        session.strokes.feed(d, Date.now(), { piece: tracker.pieces.length, resting: tvLogic.isRest(state.workoutState), finished: tracker.finished });
+    }
     queueRender();
 };
 

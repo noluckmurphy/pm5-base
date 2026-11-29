@@ -90,3 +90,10 @@ test('saved paces are cut to tenths like the PM5 shows them (Nov 29: 240s / 903m
     assert.equal(SM.pace(122.25), 122.2);
     assert.equal(SM.pace(NaN), null);
 });
+
+test('strokes passed in are saved in the session file', () => {
+    const tr = new SplitTracker();
+    const s = SM.build(tr, null, { strokes: [{ n: 1, piece: 1, at: 0 }] });
+    assert.deepEqual(s.strokes, [{ n: 1, piece: 1, at: 0 }]);
+    assert.equal(SM.build(tr, null, {}).strokes, null);
+});
