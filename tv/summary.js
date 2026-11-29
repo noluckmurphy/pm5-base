@@ -8,7 +8,8 @@
 //   version: 1, app: 'erg-tv', appVersion,
 //   startedAt, endedAt,                 // ISO, TV clock
 //   rpe,                                // 1-10 from the summary screen, null if skipped
-//   plan: { date, label, preset, fast, slow, rateLo, rateHi, shift, source },
+//   plan: { date, label, preset, fast, slow, rateLo, rateHi, shift, boat, source },
+//     boat: the TV's pace boat in sec/500m (#29), or null
 //   program: { kind: 'distance'|'time'|'just-row', total, rest },
 //   pieces: [{
 //     n, kind, total, chunk,           // chunk = split length used
@@ -23,6 +24,12 @@
 // }
 
 const summaryLogic = {
+
+    // Paces are cut to tenths the way the PM5 shows them (2:12.89 -> 2:12.8),
+    // so the saved file reads the same as the monitor's own split screen.
+    pace(v) {
+        return Number.isFinite(v) ? Math.floor(v * 10 + 1e-6) / 10 : null;
+    },
 
     round(v, dp = 1) {
         return Number.isFinite(v) ? Math.round(v * 10 ** dp) / 10 ** dp : null;
@@ -51,13 +58,13 @@ const summaryLogic = {
         const r = summaryLogic.round;
         return {
             n, kind: total > 0 ? kind : 'just-row', total: total || null, chunk: size,
-            time: r(time), distance: Math.round(distance), avgPace: r(avgPace),
-            pm5: p.pm5Time ? { time: r(p.pm5Time), distance: p.pm5Distance ?? null, avgPace: r(p.pm5Avg) } : null,
+            time: r(time), distance: Math.round(distance), avgPace: summaryLogic.pace(avgPace),
+            pm5: p.pm5Time ? { time: r(p.pm5Time), distance: p.pm5Distance ?? null, avgPace: summaryLogic.pace(p.pm5Avg) } : null,
             rate: rates.length ? Math.round(mean(rates)) : null,
             hr: hrs.length ? Math.round(mean(hrs)) : null,
             hrMax: hrs.length ? Math.max(...hrs) : null,
             spread: paces.length > 1 ? r(Math.max(...paces) - Math.min(...paces)) : null,
-            splits: splits.map(s => ({ mark: s.mark, pace: r(s.pace), rate: s.rate ?? null, hr: s.hr ?? null, source: s.source ?? 'live' })),
+            splits: splits.map(s => ({ mark: s.mark, pace: summaryLogic.pace(s.pace), rate: s.rate ?? null, hr: s.hr ?? null, source: s.source ?? 'live' })),
         };
     },
 
@@ -106,6 +113,7 @@ const summaryLogic = {
                 fast: num(target?.fast), slow: num(target?.slow),
                 rateLo: num(target?.rateLo), rateHi: num(target?.rateHi),
                 shift: target?.shift ?? 0,
+                boat: num(target?.boat),
                 source: target?.fromPlan ? (extra.planSource ?? 'plan') : 'manual',
             },
             program: {
@@ -116,7 +124,7 @@ const summaryLogic = {
             pieces,
             totals: {
                 distance, time: r(time),
-                avgPace: distance > 0 ? r((time * 500) / distance) : null,
+                avgPace: distance > 0 ? summaryLogic.pace((time * 500) / distance) : null,
                 spread: avgs.length > 1 ? r(Math.max(...avgs) - Math.min(...avgs)) : null,
             },
             strokes: null,

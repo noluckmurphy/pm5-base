@@ -47,6 +47,7 @@ test('a 2×2000m session becomes a version-1 session file with the PM5 interval 
     assert.equal(s.totals.spread, 0.7);
     assert.equal(s.plan.source, 'live');
     assert.equal(s.plan.fast, 115.5);
+    assert.equal(s.plan.boat, null);
     JSON.parse(JSON.stringify(s));   // plain JSON, no NaN surprises
 });
 
@@ -81,4 +82,11 @@ test('RPE: saved at the top level, null when skipped or out of range, set by arr
     assert.equal(SM.rpeFromKey('7'), 7);
     assert.equal(SM.rpeFromKey('0'), 10);
     assert.equal(SM.rpeFromKey('a'), null);
+});
+
+test('saved paces are cut to tenths like the PM5 shows them (Nov 29: 240s / 903m = 2:12.8)', () => {
+    assert.equal(SM.pace(240 * 500 / 903), 132.8);
+    assert.equal(SM.pace(2400 * 500 / 9030), 132.8);
+    assert.equal(SM.pace(122.25), 122.2);
+    assert.equal(SM.pace(NaN), null);
 });
