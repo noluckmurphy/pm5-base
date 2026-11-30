@@ -59,6 +59,23 @@ class WorkoutSaver(private val context: Context, private val onResult: (String, 
         }
     }
 
+    /**
+     * The newest session files kept on the TV (sent or waiting to go up), as
+     * one JSON array, newest first. The Finish page compares today with the
+     * last similar row from these.
+     */
+    fun recent(limit: Int): String {
+        val files = (sent.listFiles()?.toList().orEmpty() + pending.listFiles()?.toList().orEmpty())
+            .filter { SAFE_NAME.matches(it.name) }
+            .distinctBy { it.name }
+            .sortedByDescending { it.name }
+            .take(limit.coerceIn(1, 60))
+        val parts = files.mapNotNull { f ->
+            try { f.readText().trim().takeIf { it.startsWith("{") && it.endsWith("}") } } catch (_: Exception) { null }
+        }
+        return parts.joinToString(",", "[", "]")
+    }
+
     /** App closing (or starting after a close): drafts nobody finished go up as they are. */
     fun flushDrafts() = io.execute {
         val list = drafts.listFiles().orEmpty()

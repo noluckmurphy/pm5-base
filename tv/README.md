@@ -29,3 +29,24 @@ you row; move the mouse to bring it back.
 The maths is in `tv-logic.js` and is pinned by `test/tv-logic.test.mjs`.
 `app.js` is DOM glue. `window.pm5tv.inject({...})` feeds fake PM5 data in
 from the console for checking layouts (rest, finished, HR zones).
+
+## Pages and the remote (Nov 2026)
+
+Three pages sit behind a thin strip at the top (`nav.js`, pinned by
+`test/nav.test.mjs`):
+
+* **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
+  is set to, and Concept2 workout ideas in PM5-only mode.
+* **Race**: the live split breakdown and tiles.
+* **Finish**: pieces, the RPE prompt and whether the file reached the log.
+  After the save, ← → flips to **today vs the last similar row**
+  (`compare.js`, pinned by `test/compare.test.mjs`): HR creep per 10 min,
+  minutes in Zone 2, watts per heartbeat, avg pace, a verdict, an HR overlay
+  and the 2k countdown. The comparison reads the session files kept on the
+  TV (`PM5Android.recentWorkouts`).
+
+Back lights the strip; ← → pick a page, OK opens it, Back again closes the
+app. The app moves to Race on the first stroke and to Finish once when the
+workout ends, and the strip stays on Race from the first stroke until the
+last piece ends (rests included). A red dot on Finish means the session
+isn't saved yet. In a desktop browser, Esc stands in for Back.

@@ -17,6 +17,8 @@
         <script src="strokes.js"></script>
         <script src="coach.js"></script>
         <script src="wods.js"></script>
+        <script src="nav.js"></script>
+        <script src="compare.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -33,10 +35,75 @@
                 <button id="connect" class="primary">Connect</button>
                 <button id="fullscreen">Full screen</button>
             </div>
-            <div class="group hint">← → session · ↑ ↓ shift target 0.5s · Enter help</div>
+            <div class="group hint">Esc = remote Back (page strip) · ← → ↑ ↓ · Enter = OK</div>
         </header>
 
-        <main id="board">
+        <nav id="strip" data-focus="screen">
+            <img class="strip-crest" src="img/crest.svg" alt="">
+            <div class="tabs">
+                <span class="tab" data-page="setup">Setup</span>
+                <span class="tab" data-page="race">Race</span>
+                <span class="tab" data-page="finish">Finish<i class="dot"></i></span>
+            </div>
+            <div class="strip-right">
+                <span id="strip-status"><i class="dot"></i><span id="strip-status-text"></span></span>
+                <span id="strip-clock"></span>
+            </div>
+        </nav>
+
+        <section id="page-setup" class="page" hidden>
+            <div class="su-main panel">
+                <div class="su-head">
+                    <div>
+                        <div class="page-title">Today</div>
+                        <div id="su-sub" class="page-sub"></div>
+                    </div>
+                </div>
+                <div id="su-plan">
+                    <div id="su-kind" class="cap"></div>
+                    <div id="su-spec"></div>
+                    <div class="su-stats">
+                        <div><div class="cap">Pace band</div><div id="su-band" class="stat on"></div></div>
+                        <div><div class="cap">Rate</div><div id="su-rate" class="stat"></div></div>
+                        <div><div class="cap">Pace boat</div><div id="su-boat" class="stat"></div></div>
+                        <div><div class="cap">HR zone 2</div><div id="su-hr" class="stat"></div></div>
+                    </div>
+                    <div id="su-notes-box">
+                        <div class="cap">Coach notes</div>
+                        <ul id="su-notes"></ul>
+                    </div>
+                </div>
+                <div id="wods" hidden>
+                    <div class="coach-head"><span id="wods-title"></span><span id="wods-page"></span></div>
+                    <ul id="wods-list"></ul>
+                    <div class="coach-hint">↑ ↓ shorter / longer · ← → session type · Concept2 Workouts of the Day</div>
+                </div>
+                <div class="page-foot">
+                    <div id="su-pm5"><i class="dot"></i><span id="su-pm5-text"></span></div>
+                    <div class="muted">Start rowing to go to Race</div>
+                </div>
+            </div>
+            <aside class="side">
+                <div class="side-tile focus">
+                    <div class="cap row-cap"><span>Session type</span><span>← → change</span></div>
+                    <div id="su-type" class="side-big"></div>
+                </div>
+                <div class="side-tile">
+                    <div class="cap row-cap"><span>Pace boat</span><span>↑ ↓ move</span></div>
+                    <div><span id="su-boat-big" class="side-big"></span> <span id="su-boat-note" class="side-note"></span></div>
+                </div>
+                <div class="side-tile">
+                    <div class="cap">Heart rate</div>
+                    <div><span id="su-hr-now" class="side-big"></span> <span id="su-hr-note" class="side-note"></span></div>
+                </div>
+                <div class="side-tile">
+                    <div class="cap">Not feeling the plan?</div>
+                    <div class="side-mid">PM5 only → Concept2 workout ideas</div>
+                </div>
+            </aside>
+        </section>
+
+        <main id="board" class="page">
             <section id="breakdown">
                 <div class="bd-head">
                     <div class="bd-titles">
@@ -60,16 +127,6 @@
                     <div class="coach-head"><span id="coach-title"></span><span id="coach-page"></span></div>
                     <ul id="coach-lines"></ul>
                     <div class="coach-hint">← → more cards · OK hide</div>
-                </div>
-                <div id="wods" hidden>
-                    <div class="coach-head"><span id="wods-title"></span><span id="wods-page"></span></div>
-                    <ul id="wods-list"></ul>
-                    <div class="coach-hint">↑ ↓ shorter / longer · ← → session type · Concept2 Workouts of the Day</div>
-                </div>
-                <div id="rpe" hidden>
-                    <div class="rpe-head"><span>RPE</span><span id="rpe-word"></span></div>
-                    <div id="rpe-scale"></div>
-                    <div id="rpe-hint"></div>
                 </div>
                 <div class="bd-foot">
                     <div id="bd-avg"></div>
@@ -101,23 +158,95 @@
                 </div>
             </aside>
 
-            <div id="conn" hidden>
-                <div id="conn-title"></div>
-                <div id="conn-sub"></div>
-            </div>
-
-            <div id="help" hidden>
-                <h2>Remote</h2>
-                <p><b>← →</b> change session type</p>
-                <p><b>↑ ↓</b> move the pace boat 0.5s faster or slower (it stays inside today's band)</p>
-                <p class="muted">PM5 only: no targets until you set a boat with ↑ (starts at 2:10, ±1s band; ↓ past 3:00 turns it off). Before you start, ↑ ↓ flip through Concept2 workout ideas by length.</p>
-                <p class="muted">Arrows are locked while a piece is under way (except the boat in PM5 only).</p>
-                <p><b>OK</b> show this help</p>
-                <p class="muted">In a long rest, coaching cards show up: ← → flip them, OK hides or brings them back.</p>
-                <p class="muted">When the workout's done: ← → or the number keys set your RPE (0 = 10), OK saves.</p>
-                <p><b>Back</b> close the app (this frees the PM5 for ErgData)</p>
-                <p id="help-version" class="muted"></p>
-            </div>
         </main>
+
+        <section id="page-finish" class="page" hidden>
+            <div class="fin-main panel">
+                <div class="fin-head">
+                    <div>
+                        <div id="fin-title" class="page-title">Workout done</div>
+                        <div id="fin-sub" class="page-sub"></div>
+                    </div>
+                    <div class="cap fin-cols-hint">Avg · vs target · spread · rate · HR</div>
+                </div>
+                <div id="fin-rows"></div>
+                <div id="rpe">
+                    <div class="rpe-head"><span id="rpe-title">How hard was that?</span><span id="rpe-word"></span></div>
+                    <div id="rpe-scale"></div>
+                    <div id="rpe-hint"></div>
+                </div>
+            </div>
+            <div id="fin-compare" class="panel" hidden>
+                <div class="fin-head">
+                    <div>
+                        <div class="page-title">Workout done</div>
+                        <div id="cmp-sub" class="page-sub"></div>
+                    </div>
+                    <div class="cmp-with">
+                        <div class="cap">Compared with</div>
+                        <div id="cmp-with"></div>
+                    </div>
+                </div>
+                <div class="cmp-cols cap"><span></span><span>Today</span><span id="cmp-last-h"></span><span>Change</span></div>
+                <div id="cmp-rows"></div>
+                <div class="page-foot">
+                    <div id="cmp-note"></div>
+                    <div class="muted" id="cmp-hint">← → workout / vs last</div>
+                </div>
+            </div>
+            <aside class="side fin-side">
+                <div class="side-tile center">
+                    <div class="cap">Workout avg</div>
+                    <div id="fin-avg" class="huge"></div>
+                    <div id="fin-spread" class="side-note"></div>
+                </div>
+                <div class="side-tile center">
+                    <div class="cap">Total work</div>
+                    <div id="fin-total" class="huge"></div>
+                </div>
+                <div id="fin-log" class="side-tile" data-state="none">
+                    <div class="cap">Your log</div>
+                    <div id="fin-log-title" class="side-mid"></div>
+                    <div id="fin-log-sub" class="side-note"></div>
+                </div>
+            </aside>
+            <aside class="side cmp-side" hidden>
+                <div id="cmp-verdict" class="side-tile" data-tone="same">
+                    <div class="cap">Verdict</div>
+                    <div id="cmp-word"></div>
+                    <div id="cmp-line" class="cmp-line"></div>
+                </div>
+                <div class="side-tile cmp-chart-tile">
+                    <div id="cmp-chart-h" class="cap"></div>
+                    <svg id="cmp-chart" viewBox="0 0 480 170" preserveAspectRatio="none"></svg>
+                </div>
+                <div id="cmp-test" class="side-tile">
+                    <div class="test-row">
+                        <div>
+                            <div id="cmp-test-h" class="cap gold"></div>
+                            <div id="cmp-test-proj" class="side-note"></div>
+                        </div>
+                        <div id="cmp-test-days" class="gold"></div>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <div id="conn" hidden>
+            <div id="conn-title"></div>
+            <div id="conn-sub"></div>
+        </div>
+
+        <div id="help" hidden>
+            <h2>Remote</h2>
+            <p><b>Back</b> lights the page strip: ← → pick Setup, Race or Finish, OK opens it, Back again closes the app (frees the PM5 for ErgData)</p>
+            <p class="muted">The app moves to Race on your first stroke and to Finish when the workout ends. From the first stroke to the end of the last piece (rests too) it stays on Race.</p>
+            <p><b>Setup</b> ← → session type · ↑ ↓ pace boat 0.5s (inside today's band)</p>
+            <p class="muted">PM5 only: ↑ sets a boat (starts 2:10, ±1s band; ↓ past 3:00 turns it off). Before you start, ↑ ↓ flip through Concept2 workout ideas.</p>
+            <p><b>Race</b> ↑ ↓ pace boat in rests · in a long rest ← → flip coaching cards, OK hides them</p>
+            <p><b>Finish</b> ← → or 1–0 RPE (0 = 10), OK saves</p>
+            <p><b>OK</b> this help</p>
+            <p id="help-version" class="muted"></p>
+        </div>
     </body>
 </html>
