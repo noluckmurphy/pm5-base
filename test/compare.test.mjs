@@ -17,6 +17,15 @@ test('last similar row: same preset, earlier, not a test row', () => {
     assert.equal(C.pickLast(nov20, [nov29]), null);       // nothing earlier
 });
 
+test('last similar row: a 2-minute test row under the same preset is skipped', () => {
+    const quick = { ...nov20, startedAt: '2026-11-30T22:31:00Z', totals: { ...nov20.totals, time: 120 } };
+    const dec2 = { ...nov29, startedAt: '2026-12-02T12:00:00Z' };
+    assert.equal(C.pickLast(dec2, [nov20, nov29, quick]), nov29);
+    // a short row today still compares with an earlier short row
+    const quick2 = { ...quick, startedAt: '2026-12-03T12:00:00Z' };
+    assert.equal(C.pickLast(quick2, [nov29, quick]), quick);
+});
+
 test('Nov 29 vs Nov 20 Zone 2: creep, zone minutes, watts per beat, pace', () => {
     const rows = C.rows(nov29, nov20, [125, 138]);
     const by = Object.fromEntries(rows.map(r => [r.key, r]));

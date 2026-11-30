@@ -42,6 +42,11 @@ class PM5Link(
         val ROWING_SERVICE: UUID = c2("0030")
         val MULTIPLEXED: UUID = c2("0080")
         val STATUS_RATE: UUID = c2("0034")
+        val FORCE_CURVE: UUID = c2("003d")
+        // Nov 30 2026: sweeping read-only CSAFE GETs (0x7e/0x7f, 0x80-0xff)
+        // over the control channel (0x0021) put the PM5 into error 121-1004.
+        // Don't send it commands it doesn't document.
+        val CONTROL_TX: UUID = c2("0022")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val PREFS = "pm5"
         private const val KEY_ADDR = "lastAddress"
@@ -183,48 +188,75 @@ class PM5Link(
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val ch = g.getService(ROWING_SERVICE)?.getCharacteristic(MULTIPLEXED)
+            val rowing = g.getService(ROWING_SERVICE)
+            val ch = rowing?.getCharacteristic(MULTIPLEXED)
             if (status != BluetoothGatt.GATT_SUCCESS || ch == null) {
                 Log.w(TAG, "rowing service missing (status $status)")
                 main.post { g.disconnect() }
                 return
             }
-            g.setCharacteristicNotification(ch, true)
-            val d = ch.getDescriptor(CCCD)
-            @Suppress("DEPRECATION")
-            d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            @Suppress("DEPRECATION")
-            g.writeDescriptor(d)
+            // Android allows one GATT write at a time, so setup runs as a
+            // chain: multiplexed feed -> force curve (its own characteristic;
+            // it doesn't ride the multiplexed feed) -> faster status rate.
+            setup.clear()
+            setup.add { notify(g, ch) }
+            rowing.getCharacteristic(FORCE_CURVE)?.let { fc -> setup.add { notify(g, fc) } }
+            rowing.getCharacteristic(STATUS_RATE)?.let { rate ->
+                setup.add {
+                    // If this write isn't accepted the PM5 keeps its default rate.
+                    @Suppress("DEPRECATION")
+                    rate.value = byteArrayOf(STATUS_RATE_250MS)
+                    rate.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                    @Suppress("DEPRECATION")
+                    g.writeCharacteristic(rate)
+                }
+            }
+            nextSetup(g)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            // Ask for faster status updates (less lag on the TV). If this
-            // write isn't accepted the PM5 just keeps its default rate.
-            val rate = g.getService(ROWING_SERVICE)?.getCharacteristic(STATUS_RATE)
-            if (rate != null) {
-                @Suppress("DEPRECATION")
-                rate.value = byteArrayOf(STATUS_RATE_250MS)
-                rate.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                @Suppress("DEPRECATION")
-                if (g.writeCharacteristic(rate)) return
-            }
-            markConnected(g)
+            AppLog.i("ble notify ${shortId(d.characteristic.uuid)} status=$status")
+            nextSetup(g)
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            markConnected(g)
+            nextSetup(g)
         }
 
         @Deprecated("Deprecated in Java")
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
             @Suppress("DEPRECATION")
             val bytes = c.value?.copyOf() ?: return
-            onPacket(shortId(c.uuid), bytes)
+            changed(c.uuid, bytes)
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
-            onPacket(shortId(c.uuid), value.copyOf())
+            changed(c.uuid, value.copyOf())
         }
+    }
+
+    private fun changed(uuid: UUID, bytes: ByteArray) {
+        if (uuid != CONTROL_TX) onPacket(shortId(uuid), bytes)
+    }
+
+    private val setup = ArrayDeque<() -> Boolean>()
+
+    // Run the next setup step; a step that can't start is skipped. When
+    // none are left the link is ready.
+    private fun nextSetup(g: BluetoothGatt) {
+        while (setup.isNotEmpty()) {
+            if (setup.removeFirst()()) return
+        }
+        markConnected(g)
+    }
+
+    private fun notify(g: BluetoothGatt, ch: BluetoothGattCharacteristic): Boolean {
+        g.setCharacteristicNotification(ch, true)
+        val d = ch.getDescriptor(CCCD) ?: return false
+        @Suppress("DEPRECATION")
+        d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        @Suppress("DEPRECATION")
+        return g.writeDescriptor(d)
     }
 
     private fun markConnected(g: BluetoothGatt) {

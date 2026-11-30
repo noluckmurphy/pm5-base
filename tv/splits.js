@@ -222,6 +222,7 @@ const splitsLogic = {
 // a reset). The PM5's own interval figures close each piece's last chunk.
 const WORK_STATES = [1, 4, 5];          // workout row, interval work time/distance
 const DONE_STATES = [10, 11, 12];       // workout end, terminate, logged
+const SINGLE_PIECE_TYPES = [2, 3, 4, 5, 10, 11]; // PM5 workoutType: one fixed distance / time / calorie / watt-minute piece
 
 class SplitTracker {
     constructor() { this.reset(); }
@@ -263,6 +264,18 @@ class SplitTracker {
                 && p.chunk.size === piece.chunk.size && p.chunk.total === piece.chunk.total) return p;
         }
         return null;
+    }
+
+    // True while a single piece's split length is still a guess: the PM5
+    // hasn't reported a split yet and this programme's split length isn't
+    // remembered. The board then waits for the PM5 instead of showing
+    // guessed rows that would jump when the real length arrives.
+    // (Interval workouts don't count: the app cuts their pieces itself.)
+    splitPending(piece) {
+        const c = piece?.chunk;
+        if (!c || !(c.total > 0) || piece.pm5Split) return false;
+        if (!SINGLE_PIECE_TYPES.includes(this.program.workoutType)) return false;
+        return !(this.knownSplits?.[`${c.kind}:${c.total}`] > 0);
     }
 
     get previous() { return this.previousFor(this.current ?? this.pieces[this.pieces.length - 1]); }
@@ -409,5 +422,5 @@ class SplitTracker {
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { splitsLogic, SplitTracker, WORK_STATES, DONE_STATES };
+    module.exports = { splitsLogic, SplitTracker, WORK_STATES, DONE_STATES, SINGLE_PIECE_TYPES };
 }
