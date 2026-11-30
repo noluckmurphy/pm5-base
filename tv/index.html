@@ -19,6 +19,7 @@
         <script src="wods.js"></script>
         <script src="nav.js"></script>
         <script src="compare.js"></script>
+        <script src="logplan.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -44,6 +45,8 @@
                 <span class="tab" data-page="setup">Setup</span>
                 <span class="tab" data-page="race">Race</span>
                 <span class="tab" data-page="finish">Finish<i class="dot"></i></span>
+                <span class="tab" data-page="log">Log</span>
+                <span class="tab" data-page="plan">Plan</span>
             </div>
             <div class="strip-right">
                 <span id="strip-status"><i class="dot"></i><span id="strip-status-text"></span></span>
@@ -232,6 +235,105 @@
             </aside>
         </section>
 
+        <section id="page-log" class="page" data-view="list" hidden>
+            <div class="lg-main panel">
+                <div class="su-head">
+                    <div>
+                        <div class="page-title">Log</div>
+                        <div id="lg-sub" class="page-sub"></div>
+                    </div>
+                    <div id="lg-hint" class="hint-keys"></div>
+                </div>
+                <div class="lg-bar">
+                    <div id="lg-chips"></div>
+                    <div id="lg-toggle"><span data-v="list">List</span><span data-v="trend">Trend</span></div>
+                </div>
+                <div id="lg-list">
+                    <div class="lg-cols"><span>Date</span><span>Workout</span><span>Avg</span><span>Verdict</span><span>RPE</span><span>HR</span></div>
+                    <div id="lg-rows"></div>
+                    <div class="lg-foot"><span id="lg-more"></span><span id="lg-bench"></span></div>
+                </div>
+                <div id="lg-trend">
+                    <div class="lg-trend-head"><span id="lg-trend-title" class="cap"></span><span id="lg-trend-n" class="muted"></span></div>
+                    <svg id="lg-chart" viewBox="0 0 1000 420" preserveAspectRatio="none"></svg>
+                    <div id="lg-trend-foot" class="muted"></div>
+                </div>
+                <div id="lg-detail">
+                    <div id="lg-d-title"></div>
+                    <div id="lg-d-sub" class="muted"></div>
+                    <div class="lg-d-grid">
+                        <div><div class="cap">Splits</div><div id="lg-d-splits"></div></div>
+                        <div><div class="cap">Notes</div><div id="lg-d-note"></div><div class="cap lg-d-cap2">Heart rate</div><svg id="lg-d-hr" viewBox="0 0 600 200" preserveAspectRatio="none"></svg><div id="lg-d-hrtext" class="muted"></div></div>
+                    </div>
+                </div>
+            </div>
+            <aside class="lg-side">
+                <div class="side-tile lg-c1">
+                    <div id="lg-c1-cap" class="cap"></div>
+                    <div id="lg-c1-big"></div>
+                    <div id="lg-c1-sub" class="muted"></div>
+                </div>
+                <div class="side-tile lg-c2">
+                    <div class="cap row-cap"><span id="lg-c2-cap"></span><span id="lg-c2-right"></span></div>
+                    <svg id="lg-hr" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+                    <div id="lg-c2-text"></div>
+                    <div id="lg-c2-bench"><div class="cap">2020 you</div><div id="lg-c2-bench-text"></div></div>
+                </div>
+                <div class="side-tile lg-c3"><div id="lg-c3"></div></div>
+            </aside>
+        </section>
+
+        <section id="page-plan" class="page" data-view="home" hidden>
+            <div id="pl-road">
+                <div class="pl-road-lbl"><span class="cap">Road to</span><span id="pl-road-to"></span></div>
+                <div id="pl-cells"></div>
+                <div id="pl-to-targets">Targets + race plans →</div>
+            </div>
+            <div id="pl-home">
+                <div class="pl-main panel">
+                    <div class="pl-head">
+                        <div>
+                            <div id="pl-when" class="cap"></div>
+                            <div id="pl-title"></div>
+                        </div>
+                        <div id="pl-gate" class="cap"></div>
+                    </div>
+                    <div id="pl-spec"></div>
+                    <div class="pl-stats">
+                        <div><div class="cap">Pace</div><div id="pl-pace" class="stat"></div></div>
+                        <div><div class="cap">Rate</div><div id="pl-rate" class="stat"></div></div>
+                        <div><div class="cap">Last time</div><div><span id="pl-last" class="stat"></span> <span id="pl-last-note" class="muted"></span></div></div>
+                    </div>
+                    <div class="pl-steps">
+                        <div class="pl-step"><div id="pl-wu-cap" class="cap"></div><div id="pl-wu"></div></div>
+                        <div class="pl-step main"><div id="pl-mn-cap" class="cap"></div><div id="pl-mn"></div></div>
+                        <div class="pl-step"><div id="pl-cd-cap" class="cap"></div><div id="pl-cd"></div></div>
+                    </div>
+                    <div id="pl-notes-box"><div class="cap">Coach notes</div><ul id="pl-notes"></ul></div>
+                    <div class="page-foot"><div id="pl-ok"></div><div id="pl-pm5" class="muted"></div></div>
+                </div>
+                <aside class="pl-side">
+                    <div class="cap row-cap pl-then-cap"><span>Then</span><span>↑ ↓ pick · → targets</span></div>
+                    <div id="pl-then"></div>
+                    <div id="pl-count"><span id="pl-count-what"></span><span id="pl-count-days"></span></div>
+                </aside>
+            </div>
+            <div id="pl-targets" class="panel">
+                <div class="su-head">
+                    <div>
+                        <div class="page-title">Targets + race plans</div>
+                        <div id="pl-rule" class="page-sub"></div>
+                    </div>
+                    <div class="hint-keys">← back · changes come from Claude</div>
+                </div>
+                <div id="pl-thermo"></div>
+                <div class="pl-race-head"><span id="pl-race-cap" class="cap"></span><span id="pl-race-note" class="muted"></span></div>
+                <div id="pl-plans"></div>
+                <div class="cap pl-ladder-cap">Where you are · avg pace → 2k time</div>
+                <div id="pl-ladder"></div>
+            </div>
+        </section>
+
         <div id="conn" hidden>
             <div id="conn-title"></div>
             <div id="conn-sub"></div>
@@ -239,12 +341,14 @@
 
         <div id="help" hidden>
             <h2>Remote</h2>
-            <p><b>Back</b> lights the page strip: ← → pick Setup, Race or Finish, OK opens it, Back again closes the app (frees the PM5 for ErgData)</p>
+            <p><b>Back</b> lights the page strip: ← → pick Setup, Race, Finish, Log or Plan, OK opens it, Back again closes the app (frees the PM5 for ErgData)</p>
             <p class="muted">The app moves to Race on your first stroke and to Finish when the workout ends. From the first stroke to the end of the last piece (rests too) it stays on Race.</p>
             <p><b>Setup</b> ← → session type · ↑ ↓ pace boat 0.5s (inside today's band)</p>
             <p class="muted">PM5 only: ↑ sets a boat (starts 2:10, ±1s band; ↓ past 3:00 turns it off). Before you start, ↑ ↓ flip through Concept2 workout ideas.</p>
             <p><b>Race</b> ↑ ↓ pace boat in rests · in a long rest ← → flip coaching cards, OK hides them</p>
             <p><b>Finish</b> ← → or 1–0 RPE (0 = 10), OK saves</p>
+            <p><b>Log</b> ↑ ↓ pick a session, OK opens it · ← → type · ↑ from the top shows the trend</p>
+            <p><b>Plan</b> ↑ ↓ pick a day, OK loads it into Setup · → targets and race plans</p>
             <p><b>OK</b> this help</p>
             <p id="help-version" class="muted"></p>
         </div>

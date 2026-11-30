@@ -32,7 +32,7 @@ from the console for checking layouts (rest, finished, HR zones).
 
 ## Pages and the remote (Nov 2026)
 
-Three pages sit behind a thin strip at the top (`nav.js`, pinned by
+Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 `test/nav.test.mjs`):
 
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
@@ -44,6 +44,21 @@ Three pages sit behind a thin strip at the top (`nav.js`, pinned by
   minutes in Zone 2, watts per heartbeat, avg pace, a verdict, an HR overlay
   and the 2k countdown. The comparison reads the session files kept on the
   TV (`PM5Android.recentWorkouts`).
+* **Log**: this block's sessions, newest first (`logplan.js`, pinned by
+  `test/logplan.test.mjs`). ← → filter by type, ↑ ↓ pick, OK opens splits,
+  notes and HR. ↑ from the top shows the type's trend: avg pace per session
+  against the target band, the beat line, the 2020 benchmark and the next
+  session ghosted in. Erg TV files that Claude hasn't logged yet show up as
+  "not logged yet" rows.
+* **Plan**: a 13-day road to the 2k test with the two gates, the on-deck
+  session (warm-up, main, cool-down, coach notes, last time) and the days
+  after it. OK loads the picked day into Setup. → shows the thermostat
+  targets, the race plans (both until Claude picks one by writing
+  `race.chosen`) and the pace ladder.
+
+Log and Plan read `today.json` v2 (`days`, `log`, `targets`, `race`,
+`bench2020`, `trendNotes`), which Claude writes from `rowing/current-plan.md`,
+`workout-log.md` and `adjustment-rules.md` and deploys through master.
 
 Back lights the strip; ← → pick a page, OK opens it, Back again closes the
 app. The app moves to Race on the first stroke and to Finish once when the

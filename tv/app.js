@@ -23,12 +23,15 @@ const store = {
 const saved = store.load();
 
 const todayKey = () => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('today') ?? '')) return params.get('today');   // desktop testing
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 // ---------- targets: plan for today, remote override on top ----------
-let planDay = null;                      // from today.json
+let planDay = null;                      // from today.json (a day with a preset; rest/lift days without one leave it null)
+let planDayDate = null;                  // that day's date: today's, or one loaded from the Plan page
+let planData = null;                     // the whole today.json (Log and Plan pages)
 let planDays = {};                       // every day in today.json (the 2k countdown)
 let planSource = 'none';                 // 'live' | 'bundled' | 'none'
 let manual = saved.manual?.date === todayKey() ? saved.manual : null;   // { date, preset, shift, boat }
@@ -63,8 +66,11 @@ async function loadPlan() {
             const res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) continue;
             const plan = await res.json();
-            planDay = plan.days?.[todayKey()] ?? null;
+            const day = plan.days?.[todayKey()];
+            planDay = day?.preset ? day : null;
+            planDayDate = planDay ? todayKey() : null;
             planDays = plan.days ?? {};
+            planData = plan;
             planSource = url.startsWith('http') ? 'live' : 'bundled';
             queueRender();
             return;
@@ -627,6 +633,7 @@ function render() {
     nav = navLogic.follow(nav, phaseNow());
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
+    if (nav.page !== shownPage) { if (nav.page === 'log' || nav.page === 'plan') lpRecent(true); shownPage = nav.page; }
     if (nav.page === 'race') {
         renderBreakdown(t, hasTarget);
         renderLive(t, hasTarget);
@@ -634,14 +641,19 @@ function render() {
     } else if (nav.page === 'setup') {
         renderSetup(t, hasTarget, chunk, diff);
         renderWods(t);
+    } else if (nav.page === 'log') {
+        renderLog();
+    } else if (nav.page === 'plan') {
+        renderPlan();
     } else {
         renderFinish();
     }
 }
 
 // ---------- pages and the strip (nav.js) ----------
-const pageEl = { setup: 'page-setup', race: 'board', finish: 'page-finish' };
+const pageEl = { setup: 'page-setup', race: 'board', finish: 'page-finish', log: 'page-log', plan: 'page-plan' };
 let nav = navLogic.initial();
+let shownPage = null;
 const conn = { text: 'Starting…', kind: '' };
 const phaseNow = () => navLogic.phase({ rowed: !!session.startedAt, finished: !!session.finishedAt, saved: session.saved });
 
@@ -671,7 +683,8 @@ function renderSetup(t, hasTarget, chunk, diff) {
     const d = new Date();
     const src = t.fromPlan ? (planSource === 'live' ? 'from your plan' : 'from your plan (saved copy)')
         : manual?.preset ? 'picked on the remote' : planDay ? 'from your plan' : 'no plan for today';
-    setText($('#su-sub'), `${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })} · ${src}`);
+    const loaded = t.fromPlan && planDayDate && planDayDate !== todayKey() ? ` · loaded from Plan (${logPlan.dayLabel(planDayDate)})` : '';
+    setText($('#su-sub'), `${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })} · ${src}${loaded}`);
     const kind = tvLogic.PRESETS[t.preset]?.label ?? '';
     setText($('#su-kind'), kind);
     const piece = t.fromPlan ? planDay?.piece : null;
@@ -921,6 +934,441 @@ function drawHrChart(c) {
     );
 }
 
+// ---------- Log and Plan pages (logplan.js; tv-display/design/log-plan/) ----------
+const lg = { type: 'all', view: 'list', idx: 0, top: 0 };
+const pl = { view: 'home', idx: 0 };
+const LG_ROWS = 7;
+let lpFiles = { at: 0, files: [] };
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    return e;
+};
+const htmlEl = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'class') e.className = v;
+        else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
+    }
+    e.append(...kids.filter(k => k !== null && k !== undefined));
+    return e;
+};
+const fmtP = (v) => Number.isFinite(v) ? tvLogic.formatPace(v) : '—';
+// The SVG's own size in px, so text isn't stretched.
+const svgSize = (svg) => {
+    const r = svg.getBoundingClientRect();
+    const W = Math.max(100, Math.round(r.width)), H = Math.max(60, Math.round(r.height));
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    return { W, H };
+};
+// Erg TV session files, refreshed when a page opens or once a minute.
+function lpRecent(fresh) {
+    if (fresh || Date.now() - lpFiles.at > 60000) lpFiles = { at: Date.now(), files: recentFiles() };
+    return lpFiles.files;
+}
+const lgTypes = () => lg.view === 'trend' ? logPlan.TYPES.filter(t => t !== 'all') : logPlan.TYPES;
+const lgRows = () => logPlan.rows(planData, lg.type, lpRecent());
+
+function renderLog() {
+    const page = $('#page-log');
+    const rows = lgRows();
+    lg.idx = Math.max(0, Math.min(lg.idx, rows.length - 1));
+    if (lg.view === 'detail' && !rows.length) lg.view = 'list';
+    const key = JSON.stringify([lg, planData?.updated, lpFiles.at, !!planData]);
+    if (page.dataset.key === key) return;
+    page.dataset.key = key;
+    page.dataset.view = lg.view;
+    const sel = rows[lg.idx] ?? null;
+
+    setText($('#lg-sub'), planData
+        ? `This block · since ${logPlan.shortDate(planData.blockStart ?? '2026-09-21')} · ${rows.length} session${rows.length === 1 ? '' : 's'}`
+        : 'No plan file yet');
+    setText($('#lg-hint'), lg.view === 'list' ? '↑ ↓ pick · ← → type · OK open'
+        : lg.view === 'trend' ? '← → type · ↓ list · OK last session' : '← → session · OK back');
+    $('#lg-chips').replaceChildren(...logPlan.TYPES.map(t => htmlEl('span', { class: `chip${t === lg.type ? ' on' : ''}`, 'data-t': t }, logPlan.TYPE_NAMES[t])));
+    for (const s of $('#lg-toggle').children) s.classList.toggle('on', s.dataset.v === (lg.view === 'trend' ? 'trend' : 'list'));
+
+    if (lg.view === 'list') renderLogList(rows);
+    else if (lg.view === 'trend') renderLogTrend();
+    else renderLogDetail(sel);
+    if (lg.view === 'trend') renderTrendSide(); else renderLogSide(sel);
+}
+
+function renderLogList(rows) {
+    if (lg.idx < lg.top) lg.top = lg.idx;
+    if (lg.idx >= lg.top + LG_ROWS) lg.top = lg.idx - LG_ROWS + 1;
+    lg.top = Math.max(0, Math.min(lg.top, Math.max(0, rows.length - LG_ROWS)));
+    const shown = rows.slice(lg.top, lg.top + LG_ROWS);
+    $('#lg-rows').replaceChildren(...(shown.length ? shown.map((e, i) => htmlEl('div', { class: `lg-row${lg.top + i === lg.idx ? ' sel' : ''}`, 'data-pre': e.pre },
+        htmlEl('span', { class: 'd' }, logPlan.dayLabel(e.date)),
+        htmlEl('span', { class: 'w', 'data-t': e.type }, e.title ?? e.workout ?? '', e.detail ? htmlEl('small', {}, e.detail) : null),
+        htmlEl('span', { class: 'a' }, fmtP(e.avg)),
+        htmlEl('span', { class: 'v', 'data-tone': e.tone ?? 'muted' }, e.verdict ?? ''),
+        htmlEl('span', {}, e.rpe ? String(e.rpe) : '—'),
+        htmlEl('span', { class: 'h' }, e.hr ? String(e.hr) : '—'),
+    )) : [htmlEl('div', { class: 'lg-row' }, htmlEl('span', { class: 'd' }, ''), htmlEl('span', {}, 'No sessions of this type yet'))]));
+    const more = rows.length - (lg.top + shown.length);
+    setText($('#lg-more'), more > 0 ? `↓ ${more} more…` : lg.top > 0 ? 'Start of the block' : '');
+    const b = planData?.bench2020;
+    setText($('#lg-bench'), b ? `2020 you: 2k ${logPlan.formatTime(b.twoK)} · 5k ${logPlan.formatTime(b.fiveK)}` : '');
+}
+
+function renderLogTrend() {
+    const tr = logPlan.trend(planData, lg.type, todayKey());
+    const svg = $('#lg-chart');
+    if (!tr) { svg.replaceChildren(); return; }
+    const pre = tr.points.filter(p => p.pre).length;
+    setText($('#lg-trend-title'), `${logPlan.TYPE_NAMES[lg.type]} · avg pace per session`);
+    setText($('#lg-trend-n'), `${tr.points.length} session${tr.points.length === 1 ? '' : 's'}${pre ? ` · ${pre} before the rules (faded)` : ''}`);
+    setText($('#lg-trend-foot'), `${pre ? 'Faded dots came before the scoring rules. ' : ''}OK opens the last session, ↓ goes back to the list.`);
+    const { W, H } = svgSize(svg);
+    const L = 70, R = 250, T = 30, B = 50;
+    const vals = [...tr.points.map(p => p.avg), ...(tr.band ?? []), tr.beat, tr.bench?.pace].filter(Number.isFinite);
+    if (!vals.length) { svg.replaceChildren(svgEl('text', { x: L, y: H / 2, fill: '#8d9bb5', 'font-size': 26 }, 'No sessions yet. The first one shows up here.')); return; }
+    const lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1.6;
+    const n = tr.points.length + (tr.next ? 1 : 0);
+    const x = i => L + (n <= 1 ? 0.5 : i / (n - 1)) * (W - L - R);
+    const y = v => T + ((v - lo) / (hi - lo)) * (H - T - B);       // faster (smaller) at the top
+    const fs = Math.max(16, Math.round(H / 20));
+    const kids = [];
+    // grid every 2s
+    for (let v = Math.ceil(lo / 2) * 2; v <= hi; v += 2) {
+        kids.push(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#1f3058', 'stroke-width': 1 }));
+        kids.push(svgEl('text', { x: L - 10, y: y(v) + fs / 3, fill: '#8d9bb5', 'font-size': fs * 0.8, 'text-anchor': 'end' }, tvLogic.formatPace(v)));
+    }
+    if (tr.band) {
+        kids.push(svgEl('rect', { x: L, y: y(tr.band[0]), width: W - L - R, height: Math.max(2, y(tr.band[1]) - y(tr.band[0])), fill: 'rgba(61,220,151,.16)' }));
+        kids.push(svgEl('text', { x: W - R + 12, y: Math.max(y(tr.band[0]), y(tr.band[1])) + fs * 0.9, fill: '#3ddc97', 'font-size': fs * 0.8 }, `${lg.type === 'zone2' ? 'boat' : 'target'} ${tvLogic.formatPace(tr.band[0])}–${tvLogic.formatPace(tr.band[1])}`));
+    }
+    const hline = (v, color, label, dash) => {
+        kids.push(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: color, 'stroke-width': 2.5, 'stroke-dasharray': dash }));
+        kids.push(svgEl('text', { x: W - R + 12, y: y(v) + fs / 3, fill: color, 'font-size': fs }, label));
+    };
+    if (Number.isFinite(tr.beat)) hline(tr.beat, '#f5c451', `beat ${tvLogic.formatPace(tr.beat)}`, '10 7');
+    if (tr.bench) hline(tr.bench.pace, '#9aa8c0', `2020 you ${tvLogic.formatPace(tr.bench.pace)}`, '3 6');
+    const pts = tr.points.map((p, i) => ({ ...p, x: x(i), y: y(p.avg) }));
+    if (pts.length > 1) kids.push(svgEl('polyline', { points: pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: 'none', stroke: '#e8eefc', 'stroke-width': 3, 'stroke-opacity': .5 }));
+    const toneColor = { good: '#3ddc97', warn: '#f5c451', bad: '#ff5b5b', neutral: '#e8eefc', muted: '#8d9bb5' };
+    const every = Math.max(1, Math.ceil(n / 9));
+    pts.forEach((p, i) => {
+        const g = svgEl('g', { opacity: p.pre ? 0.4 : 1 });
+        g.append(svgEl('circle', { cx: p.x, cy: p.y, r: 10, fill: toneColor[p.tone] ?? '#e8eefc' }));
+        const below = i === 0 ? p.avg > (pts[1]?.avg ?? 0) : p.avg > pts[i - 1].avg;   // slower than before: label under the dot
+        g.append(svgEl('text', { x: p.x, y: below ? p.y + fs + 14 : p.y - 18, fill: '#e8eefc', 'font-size': fs, 'text-anchor': 'middle' }, tvLogic.formatPace(p.avg)));
+        if (i % every === 0 || i === pts.length - 1) g.append(svgEl('text', { x: p.x, y: H - 12, fill: '#8d9bb5', 'font-size': fs * 0.85, 'text-anchor': 'middle' }, logPlan.shortDate(p.date)));
+        kids.push(g);
+    });
+    if (tr.next) {
+        const day = planData.days[tr.next];
+        const v = Number.isFinite(day.pace) ? day.pace : tr.band ? (tr.band[0] + tr.band[1]) / 2 : pts[pts.length - 1]?.avg;
+        if (Number.isFinite(v)) {
+            const nx = x(n - 1), ny = y(v);
+            if (pts.length) kids.push(svgEl('line', { x1: pts[pts.length - 1].x, y1: pts[pts.length - 1].y, x2: nx, y2: ny, stroke: '#e8eefc', 'stroke-width': 2, 'stroke-dasharray': '4 6', 'stroke-opacity': .5 }));
+            kids.push(svgEl('circle', { cx: nx, cy: ny, r: 11, fill: 'none', stroke: '#e8eefc', 'stroke-width': 3, 'stroke-dasharray': '4 4' }));
+            kids.push(svgEl('text', { x: nx, y: ny - 20, fill: '#e8eefc', 'font-size': fs, 'text-anchor': 'middle' }, '?'));
+            kids.push(svgEl('text', { x: nx, y: H - 12, fill: '#e8eefc', 'font-size': fs * 0.85, 'text-anchor': 'middle' }, `next · ${logPlan.shortDate(tr.next)}`));
+        }
+    }
+    svg.replaceChildren(...kids);
+}
+
+function renderLogDetail(e) {
+    if (!e) return;
+    setText($('#lg-d-title'), e.title ?? '');
+    setText($('#lg-d-sub'), [logPlan.dayLabel(e.date), e.detail, Number.isFinite(e.avg) ? `avg ${fmtP(e.avg)}` : '', e.rpe ? `RPE ${e.rpe}` : '', e.verdict].filter(Boolean).join(' · '));
+    const rates = String(e.rates ?? '').split('/').map(r => r.trim()).filter(Boolean);
+    const sp = e.splits ?? [];
+    $('#lg-d-splits').replaceChildren(...(sp.length ? sp.flatMap((v, i) => [
+        htmlEl('span', { class: 'n' }, String(i + 1)), htmlEl('span', { class: 'p' }, fmtP(v)), htmlEl('span', { class: 'r' }, rates[i] ? `r${rates[i]}` : ''),
+    ]) : [htmlEl('span', { class: 'n' }, 'No splits logged')]));
+    setText($('#lg-d-note'), e.note ?? '');
+    const f = logPlan.fileFor(e, lpRecent());
+    const has = drawLogHr($('#lg-d-hr'), f, `d|${e.date}`);
+    setText($('#lg-d-hrtext'), has ? `From the Erg TV file${e.hr ? ` · avg ${e.hr}` : ''}`
+        : e.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}${e.hr ? `, avg ${e.hr}` : ''} · no stroke file on the TV` : 'No heart rate for this one');
+}
+
+function renderLogSide(e) {
+    setText($('#lg-c1-cap'), e ? `${logPlan.dayLabel(e.date)} · ${logPlan.TYPE_NAMES[e.type] ?? 'Row'}` : 'Nothing picked');
+    setText($('#lg-c1-big'), e ? fmtP(e.avg) : '—');
+    setText($('#lg-c1-sub'), e ? [e.workout && e.detail ? `${e.detail} · ${e.workout}` : e.workout ?? e.detail, e.rpe ? `RPE ${e.rpe}` : ''].filter(Boolean).join(' · ') : '');
+    setText($('#lg-c2-cap'), 'Heart rate');
+    setText($('#lg-c2-right'), e?.hrRange ? `${e.hrRange[0]} → ${e.hrRange[1]}` : e?.hr ? `avg ${e.hr}` : '');
+    const f = e ? logPlan.fileFor(e, lpRecent()) : null;
+    const has = drawLogHr($('#lg-hr'), f, `s|${e?.date ?? ''}`);
+    $('#lg-hr').style.display = has ? '' : 'none';
+    setText($('#lg-c2-text'), (has ? '' : e?.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}. ` : e ? 'No HR for this one. ' : '') + (e?.note ?? ''));
+    const b = planData?.bench2020?.[e?.type];
+    $('#lg-c2-bench').hidden = !b;
+    $('#lg-c2-bench').firstElementChild.textContent = '2020 you';
+    setText($('#lg-c2-bench-text'), b ? (b.text ?? `${b.label}. Today's ${fmtP(e.avg)} is ${Math.abs(e.avg - b.pace).toFixed(1)}s/500m ${e.avg > b.pace ? 'off' : 'past'} it.`) : '');
+    setText($('#lg-c3'), lg.view === 'detail' ? '← → session · OK back' : e ? 'OK for splits + strokes →' : '');
+}
+
+// Trend side: the last session against the target, what the trend says, what's next.
+function renderTrendSide() {
+    const tr = logPlan.trend(planData, lg.type, todayKey());
+    const last = tr?.points[tr.points.length - 1];
+    const tg = planData?.targets?.[lg.type];
+    setText($('#lg-c1-cap'), `${logPlan.TYPE_NAMES[lg.type]}${tg && Number.isFinite(tg.beats) ? ` · streak ${tg.beats} of 2` : ''}`);
+    setText($('#lg-c1-big'), last ? fmtP(last.avg) : '—');
+    setText($('#lg-c1-sub'), last ? [`${logPlan.shortDate(last.date)}`, tr.band ? `target ${fmtP(tr.band[0])}–${fmtP(tr.band[1])}` : '',
+        Number.isFinite(tr.beat) ? `beat ${fmtP(tr.beat)}` : ''].filter(Boolean).join(' · ') : 'No sessions yet');
+    setText($('#lg-c2-cap'), 'What the trend says');
+    setText($('#lg-c2-right'), '');
+    $('#lg-hr').style.display = 'none';
+    setText($('#lg-c2-text'), tr?.note ?? '');
+    const nd = tr?.next ? planData.days[tr.next] : null;
+    $('#lg-c2-bench').hidden = !nd;
+    $('#lg-c2-bench').firstElementChild.textContent = nd ? `Next · ${logPlan.dayLabel(tr.next)} · ${nd.title}` : '2020 you';
+    setText($('#lg-c2-bench-text'), nd ? nd.notes?.[0] ?? nd.sub ?? '' : '');
+    setText($('#lg-c3'), last ? `OK opens ${logPlan.shortDate(last.date)} →` : '');
+}
+
+// HR from an Erg TV file, Zone 2 band shaded. False when there is none.
+function drawLogHr(svg, f, key) {
+    const series = f ? compareLogic.hrSeries(f) : [];
+    if (!series.length) { svg.replaceChildren(); svg.dataset.key = ''; return false; }
+    const { W, H } = svgSize(svg);
+    const k = `${key}|${W}x${H}`;
+    if (svg.dataset.key === k) return true;
+    svg.dataset.key = k;
+    const z = planData?.targets?.zone2 ?? { lo: hrBounds[0], hi: hrBounds[1] };
+    const pts = new Map();
+    for (const p of series) { const m = Math.round(p.min * 2) / 2; const o = pts.get(m) ?? { s: 0, n: 0 }; o.s += p.hr; o.n++; pts.set(m, o); }
+    const a = [...pts].map(([min, o]) => ({ min, hr: o.s / o.n })).sort((p, q) => p.min - q.min);
+    const maxMin = Math.max(1, ...a.map(p => p.min));
+    const lo = Math.min(z.lo - 8, ...a.map(p => p.hr)), hi = Math.max(z.hi + 6, ...a.map(p => p.hr));
+    const L = 4, R = 44, T = 8, B = 24, fs = Math.max(14, Math.round(H / 10));
+    const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
+    svg.replaceChildren(
+        svgEl('rect', { x: L, y: y(z.hi), width: W - L - R, height: y(z.lo) - y(z.hi), fill: 'rgba(61,220,151,.13)' }),
+        svgEl('text', { x: W - R + 6, y: y(z.hi) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.hi)),
+        svgEl('text', { x: W - R + 6, y: y(z.lo) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.lo)),
+        svgEl('polyline', { points: a.map(p => `${x(p.min).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' '), fill: 'none', stroke: '#ff5a5f', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+        svgEl('text', { x: L, y: H - 4, fill: '#8d9bb5', 'font-size': fs }, '0'),
+        svgEl('text', { x: W - R, y: H - 4, fill: '#8d9bb5', 'font-size': fs, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
+    );
+    return true;
+}
+
+function onLogKey(e) {
+    const rows = lgRows();
+    const cycle = (dir) => {
+        const types = lgTypes();
+        const i = Math.max(0, types.indexOf(lg.type));
+        lg.type = types[(i + dir + types.length) % types.length];
+        lg.idx = 0; lg.top = 0;
+    };
+    if (lg.view === 'list') {
+        switch (e.key) {
+            case 'ArrowUp':
+                if (lg.idx > 0) lg.idx--;
+                else if (lg.type !== 'all') lg.view = 'trend';
+                else toast('Pick a type (← →) to see its trend');
+                break;
+            case 'ArrowDown': lg.idx = Math.min(rows.length - 1, lg.idx + 1); break;
+            case 'ArrowLeft': cycle(-1); break;
+            case 'ArrowRight': cycle(1); break;
+            case 'Enter': if (rows.length) lg.view = 'detail'; break;
+            default: return;
+        }
+    } else if (lg.view === 'trend') {
+        switch (e.key) {
+            case 'ArrowLeft': cycle(-1); break;
+            case 'ArrowRight': cycle(1); break;
+            case 'ArrowDown': lg.view = 'list'; break;
+            case 'Enter': {
+                const pts = logPlan.trend(planData, lg.type, todayKey())?.points ?? [];
+                const i = rows.findIndex(r => r.date === pts[pts.length - 1]?.date);
+                if (rows.length) { lg.idx = Math.max(0, i); lg.view = 'detail'; }
+                break;
+            }
+            default: return;
+        }
+    } else {
+        switch (e.key) {
+            case 'ArrowLeft': lg.idx = Math.min(rows.length - 1, lg.idx + 1); break;     // older
+            case 'ArrowRight': lg.idx = Math.max(0, lg.idx - 1); break;                  // newer
+            case 'Enter': case 'ArrowDown': case 'ArrowUp': lg.view = 'list'; break;
+            default: return;
+        }
+    }
+    slog(`log ${e.key} -> view=${lg.view} type=${lg.type} idx=${lg.idx}`);
+    queueRender(); e.preventDefault();
+}
+
+// Plan: the on-deck session, then the days after it (selectable).
+const plItems = () => {
+    if (!planData) return [];
+    const deck = logPlan.onDeck(planData, todayKey(), lpRecent().map(f => logPlan.localDate(f?.startedAt)).filter(d => d === todayKey()));
+    if (!deck) return [];
+    return [deck, ...logPlan.then(planData, deck.date, 5)];
+};
+
+function renderPlan() {
+    const page = $('#page-plan');
+    const items = plItems();
+    pl.idx = Math.max(0, Math.min(pl.idx, items.length - 1));
+    const key = JSON.stringify([pl, planData?.updated, !!planData, todayKey(), items[0]?.date]);
+    if (page.dataset.key === key) return;
+    page.dataset.key = key;
+    page.dataset.view = pl.view;
+    const today = todayKey();
+
+    // road strip
+    const test = planData?.test;
+    setText($('#pl-road-to'), test ? logPlan.shortDate(test) : '—');
+    $('#pl-cells').replaceChildren(...(planData ? logPlan.road(planData, today) : []).map(d => {
+        const p = logPlan.dayParts(d.date);
+        return htmlEl('div', { class: `pl-cell${d.today ? ' today' : ''}`, 'data-t': d.kind === 'row' ? d.preset : null, 'data-k': d.kind },
+            d.gate ? htmlEl('span', { class: 'gate' }, `GATE ${d.gate}`) : null,
+            htmlEl('div', { class: 'bar' }),
+            htmlEl('div', { class: 'lab' }, htmlEl('b', {}, `${p.wd.slice(0, 2)} ${p.d}`), htmlEl('i', {}, d.today ? 'today' : d.short ?? '')));
+    }));
+
+    if (pl.view === 'targets') { renderTargets(); return; }
+
+    const day = items[pl.idx];
+    const main = $('.pl-main');
+    if (!day) {
+        setText($('#pl-when'), planData ? 'Nothing planned' : 'No plan file yet');
+        setText($('#pl-title'), planData ? 'Rest' : '—');
+        return;
+    }
+    main.dataset.t = day.kind === 'row' ? day.preset ?? '' : '';
+    main.dataset.k = day.kind;
+    const inDays = logPlan.daysBetween(today, day.date);
+    const when = day.date === today ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`;
+    setText($('#pl-when'), `${pl.idx === 0 ? 'On deck' : 'Coming up'} · ${logPlan.dayLabel(day.date)} · ${when}`);
+    setText($('#pl-title'), day.title ?? '');
+    setText($('#pl-gate'), [day.gate ? `Gate ${day.gate}` : '', day.kind !== 'row' ? '' : day.scored === false ? 'not scored' : 'scored'].filter(Boolean).join(' · '));
+    const pc = day.piece;
+    const spec = $('#pl-spec');
+    if (pc?.total > 0) {
+        spec.replaceChildren(`${pc.reps > 1 ? `${pc.reps} × ` : ''}${lengthText(pc.kind, pc.total)}`,
+            pc.rest > 0 ? htmlEl('span', { class: 'rest' }, ` / ${tvLogic.formatClock(pc.rest)} rest`) : '');
+    } else spec.replaceChildren(htmlEl('span', { class: 'rest' }, day.sub ?? ''));
+    const row = day.kind === 'row' || Number.isFinite(day.fast);
+    $('.pl-stats').hidden = !row;
+    setText($('#pl-pace'), Number.isFinite(day.pace) ? tvLogic.formatPace(day.pace)
+        : Number.isFinite(day.fast) ? `${tvLogic.formatPace(day.fast)}–${tvLogic.formatPace(day.slow)}` : '—');
+    setText($('#pl-rate'), Number.isFinite(day.rateLo) ? `${day.rateLo}–${day.rateHi}` : '—');
+    const last = logPlan.lastLike(planData, day);
+    setText($('#pl-last'), last ? fmtP(last.avg) : '—');
+    setText($('#pl-last-note'), last ? [logPlan.shortDate(last.date), last.rpe ? `RPE ${last.rpe}` : last.verdict].filter(Boolean).join(' · ') : '');
+    const steps = !!(day.warmup || day.main || day.cooldown);
+    $('.pl-steps').hidden = !steps;
+    setText($('#pl-wu-cap'), `1 · Warm-up${day.warmup?.min ? ` · ${day.warmup.min} min` : ''}`);
+    setText($('#pl-wu'), day.warmup?.text ?? '—');
+    setText($('#pl-mn-cap'), `2 · Main${pc?.total > 0 ? ` · ${pc.reps > 1 ? `${pc.reps} × ` : ''}${lengthText(pc.kind, pc.total)}` : ''}`);
+    setText($('#pl-mn'), day.main?.text ?? day.label ?? '—');
+    setText($('#pl-cd-cap'), `3 · Cool-down${day.cooldown?.min ? ` · ${day.cooldown.min} min` : ''}`);
+    setText($('#pl-cd'), day.cooldown?.text ?? '—');
+    $('#pl-notes-box').hidden = !day.notes?.length;
+    $('#pl-notes').replaceChildren(...(day.notes ?? []).map(n => htmlEl('li', {}, n)));
+    setText($('#pl-ok'), day.preset ? 'OK loads this into Setup →' : day.kind === 'lift' ? 'Lift day · nothing to load' : 'Rest day');
+    setText($('#pl-pm5'), pc?.total > 0 ? `Set the PM5 to ${pc.reps > 1 ? `${pc.reps} × ` : ''}${lengthText(pc.kind, pc.total)}${pc.rest > 0 ? `, ${tvLogic.formatClock(pc.rest)} rest` : ''}` : '');
+
+    $('#pl-then').replaceChildren(...items.slice(1).map((d, i) => {
+        const p = logPlan.dayParts(d.date);
+        return htmlEl('div', { class: `pl-day${pl.idx === i + 1 ? ' sel' : ''}`, 'data-t': d.kind === 'row' ? d.preset : null, 'data-k': d.kind },
+            htmlEl('div', { class: 'dd' }, `${p.wd} ${p.d}`),
+            htmlEl('div', {}, htmlEl('div', { class: 'tt' }, d.title ?? ''), htmlEl('div', { class: 'ss' }, d.sub ?? '')));
+    }));
+    const cd = logPlan.countdown(planData, today);
+    $('#pl-count').hidden = !cd;
+    if (cd) {
+        setText($('#pl-count-what'), `2k test · ${logPlan.dayLabel(cd.date)}`);
+        setText($('#pl-count-days'), cd.days === 0 ? 'Today' : `${cd.days} day${cd.days === 1 ? '' : 's'}`);
+    }
+}
+
+function renderTargets() {
+    const tg = planData?.targets ?? {};
+    setText($('#pl-rule'), tg.rule ?? '');
+    const pips = (n, cls) => [0, 1].map(i => htmlEl('span', { class: `pip${i < n ? ` ${cls}` : ''}` }));
+    const card = (t, big, scored) => {
+        const v = tg[t] ?? {};
+        return htmlEl('div', { class: 'th', 'data-t': t },
+            htmlEl('div', { class: 'cap' }, v.label ?? logPlan.TYPE_NAMES[t]),
+            htmlEl('div', { class: 'big2' }, big),
+            scored ? htmlEl('div', { class: 'pips' }, 'beats', ...pips(v.beats ?? 0, 'b'), htmlEl('span', { class: 'gap' }, 'misses'), ...pips(v.misses ?? 0, 'm')) : null,
+            htmlEl('div', { class: 'n' }, v.note ?? ''),
+            v.note2 ? htmlEl('div', { class: 'n' }, v.note2) : null);
+    };
+    $('#pl-thermo').replaceChildren(
+        card('max', fmtP(tg.max?.pace), true),
+        card('threshold', `${fmtP(tg.threshold?.fast)}–${fmtP(tg.threshold?.slow)}`, true),
+        card('zone2', tg.zone2 ? `${tg.zone2.lo}–${tg.zone2.hi}` : '—', false),
+    );
+    const r = planData?.race;
+    const plans = logPlan.racePlans(planData);
+    setText($('#pl-race-cap'), r ? (r.chosen ? `Race plan · ${logPlan.dayLabel(r.date)}` : `Race plans · ${logPlan.dayLabel(r.date)} · both shown until ${logPlan.dayLabel(r.pickBy)}`) : 'Race plans');
+    setText($('#pl-race-note'), r?.chosen ? `Plan ${r.chosen} picked` : `${logPlan.shortDate(r?.pickBy ?? '2026-12-08')} picks one · the other goes away`);
+    $('#pl-plans').replaceChildren(...plans.map(p => htmlEl('div', { class: 'rp', 'data-id': p.id },
+        htmlEl('div', { class: 'nm' }, htmlEl('div', { class: 'cap' }, `${p.id} · ${p.name}`), htmlEl('div', { class: 'tot' }, logPlan.formatTime(p.total)), htmlEl('div', { class: 'sb' }, p.sub ?? '')),
+        ...(p.splits ?? []).map((s, i, a) => htmlEl('div', { class: `sp${i === a.length - 1 ? ' go' : ''}` },
+            htmlEl('div', { class: 'sb' }, `${s.seg} · ${s.tag}`), htmlEl('div', { class: 'pc' }, fmtP(s.pace)), htmlEl('div', { class: 'sb' }, s.note ?? ''))))));
+    const lad = $('#pl-ladder');
+    if (!r) { lad.replaceChildren(); return; }
+    const pos = (s) => `${(logPlan.ladderPos(s) * 100).toFixed(1)}%`;
+    const kids = [htmlEl('div', { class: 'line' })];
+    if (r.projected) {
+        const a = logPlan.ladderPos(r.projected[1]), b = logPlan.ladderPos(r.projected[0]);
+        kids.push(htmlEl('div', { class: 'proj', style: `left:${(a * 100).toFixed(1)}%;width:${((b - a) * 100).toFixed(1)}%` }));
+        kids.push(htmlEl('div', { class: 'mk bot', style: `left:${(((a + b) / 2) * 100).toFixed(1)}%` }, `projected ${logPlan.formatTime(r.projected[0])}–${logPlan.formatTime(r.projected[1])}`));
+    }
+    kids.push(htmlEl('div', { class: 'mk bot', style: 'left:0%' }, '7:10'));
+    kids.push(htmlEl('div', { class: 'mk bot', style: 'left:100%' }, '6:52'));
+    if (Number.isFinite(r.sub7)) {
+        kids.push(htmlEl('div', { class: 'tick', style: `left:${pos(r.sub7)}` }));
+        kids.push(htmlEl('div', { class: 'mk bot', style: `left:${pos(r.sub7)};color:var(--t-threshold)` }, 'sub-7'));
+    }
+    if (Number.isFinite(r.bestBroken)) {
+        kids.push(htmlEl('div', { class: 'dotm', style: `left:${pos(r.bestBroken)}` }));
+        kids.push(htmlEl('div', { class: 'mk top', style: `left:${pos(r.bestBroken)}` }, `best broken ${logPlan.formatTime(r.bestBroken)}`));
+    }
+    if (Number.isFinite(r.pb)) {
+        kids.push(htmlEl('div', { class: 'dotm', style: `left:${pos(r.pb)};background:var(--muted)` }));
+        kids.push(htmlEl('div', { class: 'mk top', style: `left:${pos(r.pb)};color:var(--muted)` }, `2020 PB ${logPlan.formatTime(r.pb)}`));
+    }
+    lad.replaceChildren(...kids);
+}
+
+// Load a plan day into Setup (its target, boat and notes), today or ahead.
+function loadPlanDay(day) {
+    if (!day?.preset) { toast(day?.kind === 'lift' ? 'Lift day: nothing to row' : 'Rest day: nothing to load'); return; }
+    const { when, ...rest } = day;
+    planDay = rest;
+    planDayDate = day.date;
+    manual = null;
+    persist();
+    nav = { ...nav, page: 'setup', sel: 'setup', focus: 'screen' };
+    toast(`${day.title} loaded into Setup`);
+    slog(`plan load ${day.date} ${day.preset}`);
+}
+
+function onPlanKey(e) {
+    const items = plItems();
+    if (pl.view === 'targets') {
+        if (e.key === 'ArrowLeft' || e.key === 'Enter') pl.view = 'home';
+        else return;
+    } else {
+        switch (e.key) {
+            case 'ArrowUp': pl.idx = Math.max(0, pl.idx - 1); break;
+            case 'ArrowDown': pl.idx = Math.min(items.length - 1, pl.idx + 1); break;
+            case 'ArrowRight': pl.view = 'targets'; break;
+            case 'Enter': loadPlanDay(items[pl.idx]); break;
+            default: return;
+        }
+    }
+    slog(`plan ${e.key} -> view=${pl.view} idx=${pl.idx}`);
+    queueRender(); e.preventDefault();
+}
+
 // Header target: the band with a tick for the boat, or the PM5-only boat.
 function renderTargetText(t, hasTarget) {
     const el = $('#target-text');
@@ -1077,6 +1525,8 @@ function onKey(e) {
     if (tracker.finished || session.finishedAt) slog(`key ${e.key} page=${nav.page} finished=${tracker.finished} asking=${rpeAsking()}`);
     if (nav.page === 'finish') { onFinishKey(e); return; }
     if (nav.page === 'setup') { onSetupKey(e); return; }
+    if (nav.page === 'log') { onLogKey(e); return; }
+    if (nav.page === 'plan') { onPlanKey(e); return; }
     onRaceKey(e);
 }
 
