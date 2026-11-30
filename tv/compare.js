@@ -8,12 +8,17 @@ const compareLogic = {
     WARMUP_MIN: 8,          // HR creep ignores the first 8 minutes
     SAME_WPB: 0.02,         // watts per beat within this is SAME
 
+    SHORT_SECS: 600,        // rows under 10 min are quick tests, not workouts
+
     // The most recent earlier session with the same preset (else the same
-    // programme), skipping test rows and the session itself.
+    // programme), skipping test rows, the session itself, and short rows
+    // (unless today is short too).
     pickLast(current, files) {
         const t0 = Date.parse(current?.startedAt ?? '') || Infinity;
+        const short = f => (f?.totals?.time ?? 0) < compareLogic.SHORT_SECS;
         const earlier = (files ?? []).filter(f => f && !f.test && f.startedAt !== current.startedAt
-            && (Date.parse(f.startedAt ?? '') || 0) < t0 && f.pieces?.length);
+            && (Date.parse(f.startedAt ?? '') || 0) < t0 && f.pieces?.length
+            && (short(current) || !short(f)));
         earlier.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
         const same = f => f.plan?.preset && f.plan.preset === current.plan?.preset;
         const sameProg = f => f.program?.kind === current.program?.kind && f.program?.total === current.program?.total;

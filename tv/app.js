@@ -89,7 +89,7 @@ tracker.onLog = slog;
 tracker.knownSplits = saved.pm5Splits && typeof saved.pm5Splits === 'object' ? { ...saved.pm5Splits } : {};
 tracker.onLearnSplit = (key, size, was) => {
     persist();
-    if (size !== was) toast(`Splits now match the PM5: ${key.startsWith('time') ? tvLogic.formatClock(size) : `${size}m`} each`);
+    if (size !== was) toast(`Splits from the PM5: ${key.startsWith('time') ? tvLogic.formatClock(size) : `${size}m`} each`);
 };
 let renderQueued = false;
 
@@ -262,6 +262,26 @@ function armedChunk() {
     return chunk.total > 0 ? chunk : null;
 }
 
+// Experiment (Nov 30 2026): while a single piece sits programmed on the PM5,
+// have the TV app ask the PM5 its read-only settings once and log the
+// answers, to find out whether any of them carries the split length before
+// the first stroke. Logged with the programme so the answers can be matched.
+let probeKey = null, probeTimer = null;
+function maybeProbe() {
+    const p = tracker.program;
+    const armed = armedChunk();
+    const key = armed ? `${p.workoutType}:${armed.kind}:${armed.total}` : null;
+    if (!key || key === probeKey || !window.PM5Android?.probeCsafe) return;
+    if (!SINGLE_PIECE_TYPES.includes(p.workoutType)) return;
+    probeKey = key;
+    clearTimeout(probeTimer);
+    probeTimer = setTimeout(() => {
+        if (tracker.pieces.length) return;    // already rowing
+        console.log(`[ergtv] csafe probe for programme ${key} (known split ${tracker.knownSplits?.[`${armed.kind}:${armed.total}`] ?? 'none'})`);
+        try { window.PM5Android.probeCsafe(key); } catch (e) { console.log(`[ergtv] csafe probe failed ${e}`); }
+    }, 2000);
+}
+
 function renderBreakdown(t, hasTarget) {
     const armed = armedChunk();
     const piece = tracker.current ?? tracker.pieces[tracker.pieces.length - 1] ?? (armed ? splitsLogic.newPiece(armed) : null);
@@ -296,6 +316,33 @@ function renderBreakdown(t, hasTarget) {
     const restText = tracker.restSeconds ? ` · ${tvLogic.formatClock(tracker.restSeconds)} rest` : '';
     const scoring = hasTarget ? '' : chunk.total > 0 ? '' : ' · not scored';
     const go = armed && !tracker.pieces.length ? ' · start rowing' : '';
+    // New programme: the split length is only a guess until the PM5 reports
+    // its first split, so show one running row instead of rows that would
+    // jump. Remembered programmes skip this.
+    if (tracker.splitPending(piece)) {
+        setText($('#bd-sub'), `PM5: ${lengthText}${restText} · splits come from the PM5${scoring}${go}`);
+        rowsEl.style.setProperty('--rows', '4');
+        const live = !resting && !finished && piece === tracker.current;
+        const a = piece.origin, b = piece.last;
+        const pace = a && b && b.d - a.d > 5 ? 500 * (b.t - a.t) / (b.d - a.d) : NaN;
+        const row = document.createElement('div');
+        row.className = live ? 'row current' : 'row';
+        const cells = [['mark', 'So far'], ['pace', Number.isFinite(pace) ? tvLogic.formatPace(pace) : ''], ['vs', ''], ['vs', ''],
+            ['rate', live && state.strokeRate > 0 ? String(state.strokeRate) : ''],
+            ['hr', live && tvLogic.hrZone(state.heartRate, hrBounds) ? String(state.heartRate) : '']];
+        const spans = cells.map(([c, text]) => { const sp = document.createElement('span'); sp.className = c; sp.textContent = text; return sp; });
+        if (hasTarget && Number.isFinite(pace)) {
+            const vt = vsTargetCell(pace, t);
+            spans[1].dataset.status = vt.status;
+            spans[2].textContent = vt.text;
+            spans[2].dataset.status = vt.status;
+        }
+        row.append(...spans);
+        rowsEl.replaceChildren(row);
+        setText($('#bd-avg'), '');
+        setText($('#bd-pieces'), '');
+        return;
+    }
     setText($('#bd-sub'), `PM5: ${lengthText}${restText} · ${chunk.kind === 'time' ? tvLogic.formatClock(chunk.size) : chunk.size + 'm'} splits${scoring}${go}`);
 
     const rows = splitsLogic.rowCount(piece);
@@ -598,6 +645,7 @@ function render() {
     setText(warn, diff.length ? `Doesn't match the plan: ${diff.join(' · ')}` : '');
     renderTargetText(t, hasTarget);
     nav = navLogic.follow(nav, phaseNow());
+    maybeProbe();
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
     if (nav.page === 'race') {

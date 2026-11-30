@@ -42,6 +42,11 @@ class PM5Link(
         val ROWING_SERVICE: UUID = c2("0030")
         val MULTIPLEXED: UUID = c2("0080")
         val STATUS_RATE: UUID = c2("0034")
+        val FORCE_CURVE: UUID = c2("003d")
+        val CONTROL_SERVICE: UUID = c2("0020")
+        val CONTROL_RX: UUID = c2("0021")    // CSAFE frames to the PM5
+        val CONTROL_TX: UUID = c2("0022")    // CSAFE answers from the PM5
+        private const val PROBE_GAP_MS = 150L
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val PREFS = "pm5"
         private const val KEY_ADDR = "lastAddress"
@@ -166,6 +171,7 @@ class PM5Link(
 
     private fun drop() {
         connected = false
+        probe.clear(); probing = null
         gatt?.let { try { it.close() } catch (_: Exception) {} }
         gatt = null
         report("disconnected")
@@ -183,48 +189,143 @@ class PM5Link(
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val ch = g.getService(ROWING_SERVICE)?.getCharacteristic(MULTIPLEXED)
+            val rowing = g.getService(ROWING_SERVICE)
+            val ch = rowing?.getCharacteristic(MULTIPLEXED)
             if (status != BluetoothGatt.GATT_SUCCESS || ch == null) {
                 Log.w(TAG, "rowing service missing (status $status)")
                 main.post { g.disconnect() }
                 return
             }
-            g.setCharacteristicNotification(ch, true)
-            val d = ch.getDescriptor(CCCD)
-            @Suppress("DEPRECATION")
-            d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            @Suppress("DEPRECATION")
-            g.writeDescriptor(d)
+            // Android allows one GATT write at a time, so setup runs as a
+            // chain: multiplexed feed -> force curve (its own characteristic;
+            // it doesn't ride the multiplexed feed) -> faster status rate.
+            setup.clear()
+            setup.add { notify(g, ch) }
+            rowing.getCharacteristic(FORCE_CURVE)?.let { fc -> setup.add { notify(g, fc) } }
+            g.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_TX)?.let { tx -> setup.add { notify(g, tx) } }
+            rowing.getCharacteristic(STATUS_RATE)?.let { rate ->
+                setup.add {
+                    // If this write isn't accepted the PM5 keeps its default rate.
+                    @Suppress("DEPRECATION")
+                    rate.value = byteArrayOf(STATUS_RATE_250MS)
+                    rate.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                    @Suppress("DEPRECATION")
+                    g.writeCharacteristic(rate)
+                }
+            }
+            nextSetup(g)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            // Ask for faster status updates (less lag on the TV). If this
-            // write isn't accepted the PM5 just keeps its default rate.
-            val rate = g.getService(ROWING_SERVICE)?.getCharacteristic(STATUS_RATE)
-            if (rate != null) {
-                @Suppress("DEPRECATION")
-                rate.value = byteArrayOf(STATUS_RATE_250MS)
-                rate.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                @Suppress("DEPRECATION")
-                if (g.writeCharacteristic(rate)) return
-            }
-            markConnected(g)
+            AppLog.i("ble notify ${shortId(d.characteristic.uuid)} status=$status")
+            nextSetup(g)
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            markConnected(g)
+            if (c.uuid == CONTROL_RX) return
+            nextSetup(g)
         }
 
         @Deprecated("Deprecated in Java")
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
             @Suppress("DEPRECATION")
             val bytes = c.value?.copyOf() ?: return
-            onPacket(shortId(c.uuid), bytes)
+            changed(c.uuid, bytes)
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
-            onPacket(shortId(c.uuid), value.copyOf())
+            changed(c.uuid, value.copyOf())
         }
+    }
+
+    private fun changed(uuid: UUID, bytes: ByteArray) {
+        if (uuid == CONTROL_TX) main.post { csafeAnswer(bytes) } else onPacket(shortId(uuid), bytes)
+    }
+
+    // ---- CSAFE probe (experiment, Nov 30 2026) ----
+    // The PM5 only reports its split length with the first split. Its command
+    // channel may answer sooner, but Concept2's published list doesn't show a
+    // "split length" query. So, while the PM5 sits on a programmed workout,
+    // ask it every read-only C2 GET (wrappers 0x7E GETPMCFG and 0x7F
+    // GETPMDATA, commands 0x80-0xFF, no data) and log each answer to the
+    // file log. Comparing the answers with the split length set on the PM5
+    // shows which command carries it, if any. GET wrappers only: nothing
+    // here changes the PM5's settings.
+    private val probe = ArrayDeque<Pair<Int, Int>>()
+    private var probing: Pair<Int, Int>? = null
+    private val answer = java.io.ByteArrayOutputStream()
+
+    fun probeCsafe(tag: String) = main.post {
+        val g = gatt ?: return@post
+        if (!connected || probe.isNotEmpty() || probing != null) return@post
+        g.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_RX) ?: run { AppLog.i("csafe probe: no control channel"); return@post }
+        AppLog.i("csafe probe start ($tag)")
+        for (w in intArrayOf(0x7e, 0x7f)) for (c in 0x80..0xff) probe.add(w to c)
+        probeNext()
+    }
+
+    private fun probeNext() {
+        val g = gatt
+        val rx = g?.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_RX)
+        val next = if (connected && rx != null) probe.removeFirstOrNull() else null
+        if (next == null) {
+            if (probing != null || probe.isNotEmpty()) AppLog.i("csafe probe stopped")
+            else AppLog.i("csafe probe done")
+            probe.clear(); probing = null
+            return
+        }
+        probing = next
+        answer.reset()
+        @Suppress("DEPRECATION")
+        rx!!.value = csafeFrame(byteArrayOf(next.first.toByte(), 1, next.second.toByte()))
+        rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        @Suppress("DEPRECATION")
+        g.writeCharacteristic(rx)
+        main.postDelayed({ if (probing == next) { probing = null; probeNext() } }, PROBE_GAP_MS)
+    }
+
+    private fun csafeAnswer(bytes: ByteArray) {
+        answer.write(bytes)
+        if (bytes.contains(0xF2.toByte())) {
+            val p = probing
+            val hex = answer.toByteArray().joinToString(" ") { "%02x".format(it) }
+            AppLog.i("csafe %02x:%02x -> %s".format(p?.first ?: 0, p?.second ?: 0, hex))
+            answer.reset()
+        }
+    }
+
+    // One CSAFE frame: F1, payload, XOR checksum, F2, with F0-F3 byte-stuffed.
+    private fun csafeFrame(payload: ByteArray): ByteArray {
+        var cs = 0
+        for (b in payload) cs = cs xor (b.toInt() and 0xff)
+        val out = java.io.ByteArrayOutputStream()
+        out.write(0xF1)
+        for (b in payload + cs.toByte()) {
+            val v = b.toInt() and 0xff
+            if (v in 0xF0..0xF3) { out.write(0xF3); out.write(v - 0xF0) } else out.write(v)
+        }
+        out.write(0xF2)
+        return out.toByteArray()
+    }
+
+    private val setup = ArrayDeque<() -> Boolean>()
+
+    // Run the next setup step; a step that can't start is skipped. When
+    // none are left the link is ready.
+    private fun nextSetup(g: BluetoothGatt) {
+        while (setup.isNotEmpty()) {
+            if (setup.removeFirst()()) return
+        }
+        markConnected(g)
+    }
+
+    private fun notify(g: BluetoothGatt, ch: BluetoothGattCharacteristic): Boolean {
+        g.setCharacteristicNotification(ch, true)
+        val d = ch.getDescriptor(CCCD) ?: return false
+        @Suppress("DEPRECATION")
+        d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        @Suppress("DEPRECATION")
+        return g.writeDescriptor(d)
     }
 
     private fun markConnected(g: BluetoothGatt) {

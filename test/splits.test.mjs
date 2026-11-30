@@ -354,3 +354,25 @@ test('a learned PM5 split is used from the first stroke next time (Nov 20 30:00 
     tr.update({ splitIntervalTime: 120, splitIntervalDistance: 461.5, splitIntervalNumber: 1 });
     assert.equal(learned.length, 1);   // nothing new to learn
 });
+
+test('splitPending: a new single piece waits for the PM5, remembered or interval ones do not', () => {
+    const tr = new SplitTracker();
+    tr.update({ workoutType: 5, workoutDuration: 120, workoutDurationType: 0x00, workoutState: 1 });
+    tr.update({ elapsedTime: 5, distance: 20 });
+    assert.equal(tr.splitPending(tr.current), true);
+    tr.update({ splitIntervalTime: 60, splitIntervalDistance: 234, splitIntervalNumber: 1 });   // PM5's first split
+    assert.equal(tr.splitPending(tr.current), false);
+    assert.equal(tr.knownSplits['time:120'], 60);
+
+    const again = new SplitTracker();
+    again.knownSplits = { 'time:120': 60 };
+    again.update({ workoutType: 5, workoutDuration: 120, workoutDurationType: 0x00, workoutState: 1 });
+    again.update({ elapsedTime: 5, distance: 20 });
+    assert.equal(again.splitPending(again.current), false);                       // remembered
+    assert.equal(again.current.chunk.size, 60);
+
+    const iv = new SplitTracker();
+    iv.update({ workoutType: 7, workoutDuration: 500, workoutDurationType: 0x80, workoutState: 5 });
+    iv.update({ elapsedTime: 5, distance: 20 });
+    assert.equal(iv.splitPending(iv.current), false);                             // intervals: app cuts them
+});
