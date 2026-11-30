@@ -262,26 +262,6 @@ function armedChunk() {
     return chunk.total > 0 ? chunk : null;
 }
 
-// Experiment (Nov 30 2026): while a single piece sits programmed on the PM5,
-// have the TV app ask the PM5 its read-only settings once and log the
-// answers, to find out whether any of them carries the split length before
-// the first stroke. Logged with the programme so the answers can be matched.
-let probeKey = null, probeTimer = null;
-function maybeProbe() {
-    const p = tracker.program;
-    const armed = armedChunk();
-    const key = armed ? `${p.workoutType}:${armed.kind}:${armed.total}` : null;
-    if (!key || key === probeKey || !window.PM5Android?.probeCsafe) return;
-    if (!SINGLE_PIECE_TYPES.includes(p.workoutType)) return;
-    probeKey = key;
-    clearTimeout(probeTimer);
-    probeTimer = setTimeout(() => {
-        if (tracker.pieces.length) return;    // already rowing
-        console.log(`[ergtv] csafe probe for programme ${key} (known split ${tracker.knownSplits?.[`${armed.kind}:${armed.total}`] ?? 'none'})`);
-        try { window.PM5Android.probeCsafe(key); } catch (e) { console.log(`[ergtv] csafe probe failed ${e}`); }
-    }, 2000);
-}
-
 function renderBreakdown(t, hasTarget) {
     const armed = armedChunk();
     const piece = tracker.current ?? tracker.pieces[tracker.pieces.length - 1] ?? (armed ? splitsLogic.newPiece(armed) : null);
@@ -645,7 +625,6 @@ function render() {
     setText(warn, diff.length ? `Doesn't match the plan: ${diff.join(' · ')}` : '');
     renderTargetText(t, hasTarget);
     nav = navLogic.follow(nav, phaseNow());
-    maybeProbe();
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
     if (nav.page === 'race') {

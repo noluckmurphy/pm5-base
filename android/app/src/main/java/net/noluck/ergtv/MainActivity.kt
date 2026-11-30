@@ -116,10 +116,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun isConnected(): Boolean = link.isConnected
 
-        // Experiment: ask the PM5 its read-only settings and log the answers.
-        @JavascriptInterface
-        fun probeCsafe(tag: String) = link.probeCsafe(tag)
-
         @JavascriptInterface
         fun saveWorkout(name: String, json: String) = saver.save(name, json)
 

@@ -43,10 +43,10 @@ class PM5Link(
         val MULTIPLEXED: UUID = c2("0080")
         val STATUS_RATE: UUID = c2("0034")
         val FORCE_CURVE: UUID = c2("003d")
-        val CONTROL_SERVICE: UUID = c2("0020")
-        val CONTROL_RX: UUID = c2("0021")    // CSAFE frames to the PM5
-        val CONTROL_TX: UUID = c2("0022")    // CSAFE answers from the PM5
-        private const val PROBE_GAP_MS = 150L
+        // Nov 30 2026: sweeping read-only CSAFE GETs (0x7e/0x7f, 0x80-0xff)
+        // over the control channel (0x0021) put the PM5 into error 121-1004.
+        // Don't send it commands it doesn't document.
+        val CONTROL_TX: UUID = c2("0022")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val PREFS = "pm5"
         private const val KEY_ADDR = "lastAddress"
@@ -171,7 +171,6 @@ class PM5Link(
 
     private fun drop() {
         connected = false
-        probe.clear(); probing = null
         gatt?.let { try { it.close() } catch (_: Exception) {} }
         gatt = null
         report("disconnected")
@@ -202,7 +201,6 @@ class PM5Link(
             setup.clear()
             setup.add { notify(g, ch) }
             rowing.getCharacteristic(FORCE_CURVE)?.let { fc -> setup.add { notify(g, fc) } }
-            g.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_TX)?.let { tx -> setup.add { notify(g, tx) } }
             rowing.getCharacteristic(STATUS_RATE)?.let { rate ->
                 setup.add {
                     // If this write isn't accepted the PM5 keeps its default rate.
@@ -222,7 +220,6 @@ class PM5Link(
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            if (c.uuid == CONTROL_RX) return
             nextSetup(g)
         }
 
@@ -239,73 +236,7 @@ class PM5Link(
     }
 
     private fun changed(uuid: UUID, bytes: ByteArray) {
-        if (uuid == CONTROL_TX) main.post { csafeAnswer(bytes) } else onPacket(shortId(uuid), bytes)
-    }
-
-    // ---- CSAFE probe (experiment, Nov 30 2026) ----
-    // The PM5 only reports its split length with the first split. Its command
-    // channel may answer sooner, but Concept2's published list doesn't show a
-    // "split length" query. So, while the PM5 sits on a programmed workout,
-    // ask it every read-only C2 GET (wrappers 0x7E GETPMCFG and 0x7F
-    // GETPMDATA, commands 0x80-0xFF, no data) and log each answer to the
-    // file log. Comparing the answers with the split length set on the PM5
-    // shows which command carries it, if any. GET wrappers only: nothing
-    // here changes the PM5's settings.
-    private val probe = ArrayDeque<Pair<Int, Int>>()
-    private var probing: Pair<Int, Int>? = null
-    private val answer = java.io.ByteArrayOutputStream()
-
-    fun probeCsafe(tag: String) = main.post {
-        val g = gatt ?: return@post
-        if (!connected || probe.isNotEmpty() || probing != null) return@post
-        g.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_RX) ?: run { AppLog.i("csafe probe: no control channel"); return@post }
-        AppLog.i("csafe probe start ($tag)")
-        for (w in intArrayOf(0x7e, 0x7f)) for (c in 0x80..0xff) probe.add(w to c)
-        probeNext()
-    }
-
-    private fun probeNext() {
-        val g = gatt
-        val rx = g?.getService(CONTROL_SERVICE)?.getCharacteristic(CONTROL_RX)
-        val next = if (connected && rx != null) probe.removeFirstOrNull() else null
-        if (next == null) {
-            if (probing != null || probe.isNotEmpty()) AppLog.i("csafe probe stopped")
-            else AppLog.i("csafe probe done")
-            probe.clear(); probing = null
-            return
-        }
-        probing = next
-        answer.reset()
-        @Suppress("DEPRECATION")
-        rx!!.value = csafeFrame(byteArrayOf(next.first.toByte(), 1, next.second.toByte()))
-        rx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-        @Suppress("DEPRECATION")
-        g.writeCharacteristic(rx)
-        main.postDelayed({ if (probing == next) { probing = null; probeNext() } }, PROBE_GAP_MS)
-    }
-
-    private fun csafeAnswer(bytes: ByteArray) {
-        answer.write(bytes)
-        if (bytes.contains(0xF2.toByte())) {
-            val p = probing
-            val hex = answer.toByteArray().joinToString(" ") { "%02x".format(it) }
-            AppLog.i("csafe %02x:%02x -> %s".format(p?.first ?: 0, p?.second ?: 0, hex))
-            answer.reset()
-        }
-    }
-
-    // One CSAFE frame: F1, payload, XOR checksum, F2, with F0-F3 byte-stuffed.
-    private fun csafeFrame(payload: ByteArray): ByteArray {
-        var cs = 0
-        for (b in payload) cs = cs xor (b.toInt() and 0xff)
-        val out = java.io.ByteArrayOutputStream()
-        out.write(0xF1)
-        for (b in payload + cs.toByte()) {
-            val v = b.toInt() and 0xff
-            if (v in 0xF0..0xF3) { out.write(0xF3); out.write(v - 0xF0) } else out.write(v)
-        }
-        out.write(0xF2)
-        return out.toByteArray()
+        if (uuid != CONTROL_TX) onPacket(shortId(uuid), bytes)
     }
 
     private val setup = ArrayDeque<() -> Boolean>()
