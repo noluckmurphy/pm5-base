@@ -560,3 +560,7 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 .rp .sp .pc { font-size: 4.4vh; }
 .pl-ladder-cap { margin-top: 2.4vh; }
 #pl-ladder { flex: none; }
+/* HR charts: the high and low of each piece */
+svg text.hr-mark { font-family: var(--num); font-weight: 800; }
+#cmp-chart text.hr-mark { font-size: 15px; fill: #e8eefc; }
+#cmp-chart text.hr-mark.hi { fill: #ff5a5f; }

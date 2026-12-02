@@ -64,3 +64,15 @@ test('2k countdown and projection', () => {
     const broken = { program: { kind: 'distance', total: 500 }, pieces: [1, 2, 3, 4].map(() => ({ distance: 500 })), totals: { avgPace: 105 } };
     assert.deepEqual(C.projected2k([broken, nov20]), { lo: 422, hi: 428 });
 });
+
+test('HR high and low per piece, rests and paddling in the rest left out (Dec 2, 2×1500m)', () => {
+    const f = req('./fixtures/2026-12-02-1417-free-2x1500m.json');
+    const series = C.hrSeries(f);
+    assert.ok(series.some(p => p.rest));                         // the 5:00 rest is in the line, flagged
+    const marks = C.hrMarks(series);
+    assert.deepEqual(marks.map(m => [m.piece, m.hi.hr, m.lo.hr]), [[1, 159, 126], [2, 165, 133]]);
+    assert.ok(marks[1].lo.min >= marks[1].hi.min - 6);             // piece 2's low is in piece 2, not the rest
+    // more than 3 pieces: one high and one low for the row
+    const many = [1, 2, 3, 4].flatMap(k => [0, 1, 2].map(i => ({ min: k * 3 + i, hr: 140 + k * 3 + i, rest: false, piece: k })));
+    assert.deepEqual(C.hrMarks(many).map(m => [m.piece, m.hi.hr, m.lo.hr]), [[null, 154, 144]]);
+});

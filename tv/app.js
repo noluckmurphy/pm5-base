@@ -768,7 +768,7 @@ function recentFiles() {
 function compareData(v) {
     const key = `${v.summary.startedAt}|${lastSaved?.startedAt ?? ''}`;
     if (cmpCache.data && cmpCache.key === key) return cmpCache.data;
-    const today = lastSaved?.startedAt === key ? lastSaved : v.summary;
+    const today = lastSaved?.startedAt === v.summary.startedAt ? lastSaved : v.summary;   // the saved file has the strokes
     const files = recentFiles();
     const last = compareLogic.pickLast(today, files);
     const zone = [hrBounds[0], hrBounds[1] - 1];
@@ -900,6 +900,39 @@ function renderCompare(v) {
     }
 }
 
+// An HR line for the charts: work solid, rests dimmed, and the high and low
+// of each piece labelled (compareLogic.hrMarks). `el` makes SVG nodes.
+function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, marks = true } = {}) {
+    const out = [];
+    // one point per half minute (rest and work kept apart), so long rows stay light
+    const buckets = new Map();
+    for (const p of series) {
+        const k = `${Math.round(p.min * 2) / 2}|${p.rest ? 1 : 0}`;
+        const o = buckets.get(k) ?? { min: Math.round(p.min * 2) / 2, rest: !!p.rest, s: 0, n: 0 };
+        o.s += p.hr; o.n++; buckets.set(k, o);
+    }
+    const pts = [...buckets.values()].map(o => ({ min: o.min, rest: o.rest, hr: o.s / o.n })).sort((a, b) => a.min - b.min);
+    const runs = [];
+    for (const [i, p] of pts.entries()) {
+        const last = runs[runs.length - 1];
+        if (last?.rest === p.rest) last.pts.push(p);
+        else runs.push({ rest: p.rest, pts: i ? [pts[i - 1], p] : [p] });   // joined to the run before
+    }
+    for (const r of runs) {
+        out.push(el('polyline', { points: r.pts.map(p => `${x(p.min).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' '), fill: 'none', stroke: color,
+            'stroke-width': r.rest ? width * 0.6 : width, 'stroke-opacity': r.rest ? 0.45 : 1, 'stroke-dasharray': r.rest ? '4 4' : 'none', 'stroke-linejoin': 'round' }));
+    }
+    if (!marks) return out;
+    for (const m of compareLogic.hrMarks(series)) {
+        for (const [p, up] of [[m.hi, true], [m.lo, false]]) {
+            out.push(el('circle', { cx: x(p.min), cy: y(p.hr), r: fs * 0.32, fill: '#fff', stroke: color, 'stroke-width': 2 }));
+            out.push(el('text', { x: x(p.min), y: up ? y(p.hr) - fs * 0.55 : y(p.hr) + fs * 1.25, fill: up ? color : '#e8eefc',
+                'font-size': fs, 'font-weight': 800, 'text-anchor': 'middle', class: `hr-mark ${up ? 'hi' : 'lo'}` }, String(Math.round(p.hr))));
+        }
+    }
+    return out;
+}
+
 // HR over the workout: today solid, last time dashed, Zone 2 band shaded.
 function drawHrChart(c) {
     const svg = $('#cmp-chart');
@@ -912,11 +945,11 @@ function drawHrChart(c) {
         for (const p of series) { const k = Math.round(p.min * 2) / 2; const o = out.get(k) ?? { s: 0, n: 0 }; o.s += p.hr; o.n++; out.set(k, o); }
         return [...out].map(([min, o]) => ({ min, hr: o.s / o.n })).sort((a, b) => a.min - b.min);
     };
-    const a = thin(compareLogic.hrSeries(c.today));
+    const today = compareLogic.hrSeries(c.today);
     const b = c.last ? thin(compareLogic.hrSeries(c.last)) : [];
-    const all = [...a, ...b];
+    const all = [...today, ...b];
     if (!all.length) { svg.replaceChildren(); return; }
-    const W = 480, H = 170, L = 6, R = 40, T = 10, B = 22;
+    const W = 480, H = 170, L = 12, R = 40, T = 22, B = 30;
     const maxMin = Math.max(...all.map(p => p.min), (c.today.totals?.time ?? 0) / 60, (c.last?.totals?.time ?? 0) / 60, 1);
     const lo = Math.min(c.zone[0] - 8, ...all.map(p => p.hr)), hi = Math.max(c.zone[1] + 6, ...all.map(p => p.hr));
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
@@ -928,7 +961,7 @@ function drawHrChart(c) {
         el('text', { x: W - R + 4, y: y(c.zone[1]) + 4, fill: '#3ddc97' }, String(c.zone[1])),
         el('text', { x: W - R + 4, y: y(c.zone[0]) + 4, fill: '#3ddc97' }, String(c.zone[0])),
         ...(b.length ? [line(b, { stroke: '#8d9bb5', 'stroke-width': 2, 'stroke-dasharray': '6 5' })] : []),
-        line(a, { stroke: '#ff5a5f', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }),
+        ...hrLine(today, x, y, el, { fs: 15 }),
         el('text', { x: L, y: H - 4 }, '0'),
         el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
     );
@@ -1136,18 +1169,16 @@ function drawLogHr(svg, f, key) {
     if (svg.dataset.key === k) return true;
     svg.dataset.key = k;
     const z = planData?.targets?.zone2 ?? { lo: hrBounds[0], hi: hrBounds[1] };
-    const pts = new Map();
-    for (const p of series) { const m = Math.round(p.min * 2) / 2; const o = pts.get(m) ?? { s: 0, n: 0 }; o.s += p.hr; o.n++; pts.set(m, o); }
-    const a = [...pts].map(([min, o]) => ({ min, hr: o.s / o.n })).sort((p, q) => p.min - q.min);
+    const a = series;
     const maxMin = Math.max(1, ...a.map(p => p.min));
     const lo = Math.min(z.lo - 8, ...a.map(p => p.hr)), hi = Math.max(z.hi + 6, ...a.map(p => p.hr));
-    const L = 4, R = 44, T = 8, B = 24, fs = Math.max(14, Math.round(H / 10));
+    const fs = Math.max(14, Math.round(H / 10)), L = fs * 0.6, R = 44, T = fs * 1.4, B = fs * 1.9;
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
     svg.replaceChildren(
         svgEl('rect', { x: L, y: y(z.hi), width: W - L - R, height: y(z.lo) - y(z.hi), fill: 'rgba(61,220,151,.13)' }),
         svgEl('text', { x: W - R + 6, y: y(z.hi) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.hi)),
         svgEl('text', { x: W - R + 6, y: y(z.lo) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.lo)),
-        svgEl('polyline', { points: a.map(p => `${x(p.min).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' '), fill: 'none', stroke: '#ff5a5f', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+        ...hrLine(a, x, y, svgEl, { width: 3, fs }),
         svgEl('text', { x: L, y: H - 4, fill: '#8d9bb5', 'font-size': fs }, '0'),
         svgEl('text', { x: W - R, y: H - 4, fill: '#8d9bb5', 'font-size': fs, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
     );
