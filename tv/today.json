@@ -1,11 +1,17 @@
 {
-  "updated": "2026-11-14",
+  "updated": "2026-12-02",
   "source": "rowing/current-plan.md",
   "days": {
-    "2026-11-14": { "preset": "threshold", "label": "Threshold 2×2000m / 5:00r", "piece": { "kind": "distance", "total": 2000, "reps": 2, "rest": 300 }, "fast": 115.5, "slow": 116.5, "rateLo": 24, "rateHi": 26 },
-    "2026-11-15": { "preset": "zone2", "label": "Zone 2, 30–40 min, HR under 135", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-11-16": { "preset": "zone2", "label": "Rest, or 20 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-11-17": { "preset": "max", "label": "Sharpener 4×1' @ 1:46 / 2:00r", "piece": { "kind": "time", "total": 60, "reps": 4, "rest": 120 }, "fast": 105.5, "slow": 106.5, "rateLo": 28, "rateHi": 29 },
-    "2026-11-19": { "preset": "test", "label": "2k test, open 1:48", "piece": { "kind": "distance", "total": 2000, "reps": 1 }, "fast": 107.5, "slow": 108.5, "rateLo": 28, "rateHi": 29 }
+    "2026-12-02": { "preset": "threshold", "label": "Return check 2×1500m / 5:00r @ 1:56.5", "piece": { "kind": "distance", "total": 1500, "reps": 2, "rest": 300 }, "fast": 116.0, "slow": 117.0, "rateLo": 24, "rateHi": 26, "notes": ["Not scored, just a return check", "Stop after one piece if it's a fight"] },
+    "2026-12-03": { "preset": "zone2", "label": "Zone 2, 30–40 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20, "notes": ["HR 125–138, conversational"] },
+    "2026-12-04": { "preset": "zone2", "label": "Rest, or upper body only", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
+    "2026-12-05": { "preset": "max", "label": "Max 4×500m / 1:00r @ 1:46", "piece": { "kind": "distance", "total": 500, "reps": 4, "rest": 60 }, "fast": 105.5, "slow": 106.5, "rateLo": 28, "rateHi": 29, "notes": ["Scored: a beat needs 1:45.0 or faster at RPE 8 or lower", "Even splits, no hero first piece"] },
+    "2026-12-06": { "preset": "zone2", "label": "Long Zone 2, 40–50 min", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20, "notes": ["HR under ~138"] },
+    "2026-12-07": { "preset": "zone2", "label": "Rest, or 20 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
+    "2026-12-08": { "preset": "threshold", "label": "Threshold 2×2000m / 5:00r", "piece": { "kind": "distance", "total": 2000, "reps": 2, "rest": 300 }, "fast": 115.5, "slow": 116.5, "rateLo": 24, "rateHi": 26, "notes": ["Scored, and it sets the test opening pace", "RPE 7 or lower opens the test at 1:47, 8+ at 1:48"] },
+    "2026-12-09": { "preset": "zone2", "label": "Rest, or 20 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
+    "2026-12-10": { "preset": "max", "label": "Sharpener 4×1' @ 1:46 / 2:00r", "piece": { "kind": "time", "total": 60, "reps": 4, "rest": 120 }, "fast": 105.5, "slow": 106.5, "rateLo": 28, "rateHi": 29, "notes": ["20 min easy first"] },
+    "2026-12-11": { "preset": "zone2", "label": "Rest", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
+    "2026-12-12": { "preset": "test", "label": "2k test, open 1:47–1:48 (set Dec 8)", "piece": { "kind": "distance", "total": 2000, "reps": 1 }, "fast": 107.0, "slow": 108.0, "rateLo": 28, "rateHi": 29, "notes": ["Hold the opening pace through 1500m", "30+ for the last 300m", "Wear the HR strap"] }
   }
 }
