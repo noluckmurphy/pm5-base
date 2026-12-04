@@ -1,4 +1,4 @@
-// Page nav for Erg TV: three pages (Setup, Race, Finish) behind a thin
+// Page nav for Erg TV: five pages (Setup, Race, Finish, Log, Plan) behind a thin
 // strip at the top, and two focus levels for the remote. Pure and DOM-free
 // (pinned by test/nav.test.mjs); app.js owns the DOM and the session.
 //
@@ -13,7 +13,7 @@
 //     failed, the strip shows a red dot on Finish.
 
 const navLogic = {
-    PAGES: ['setup', 'race', 'finish'],
+    PAGES: ['setup', 'race', 'finish', 'log', 'plan'],
     IDLE_MS: 5000,
 
     // Where the workout is: 'setup' (nothing rowed yet), 'race' (first

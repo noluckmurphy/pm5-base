@@ -76,3 +76,13 @@ test('stroke counts restart per piece without dropping strokes', () => {
 test('nothing rowed saves null', () => {
     assert.equal(new StrokeLog().toJSON(), null);
 });
+
+test('a stroke taken during a rest is kept but marked inRest', () => {
+    const log = new StrokeLog();
+    log.feed(stroke(1, 1), 1000, { piece: 1 });
+    log.feed({ ...stroke(2, 349), heartRate: 130 }, 5000, { piece: 1, resting: true });
+    const s = log.entries.filter(e => !e.rest);
+    assert.equal(s.length, 2);
+    assert.equal(s[0].inRest, undefined);
+    assert.equal(s[1].inRest, true);
+});

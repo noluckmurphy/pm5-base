@@ -26,9 +26,12 @@ test('Back lights the strip, arrows pick, OK opens, Back again closes', () => {
     assert.equal(r.nav.sel, 'finish');
     assert.equal(r.nav.page, 'setup');                // not opened yet
     r = N.key(r.nav, 'ArrowRight', { phase: 'setup' });
-    assert.equal(r.nav.sel, 'finish');                // stops at the end
+    r = N.key(r.nav, 'ArrowRight', { phase: 'setup' });
+    assert.equal(r.nav.sel, 'plan');
+    r = N.key(r.nav, 'ArrowRight', { phase: 'setup' });
+    assert.equal(r.nav.sel, 'plan');                  // stops at the end
     r = N.key(r.nav, 'Enter', { phase: 'setup' });
-    assert.deepEqual([r.nav.page, r.nav.focus], ['finish', 'screen']);
+    assert.deepEqual([r.nav.page, r.nav.focus], ['plan', 'screen']);
     r = N.key(r.nav, 'Back', { phase: 'setup' });
     r = N.key(r.nav, 'Back', { phase: 'setup' });
     assert.equal(r.action, 'close');

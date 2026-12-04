@@ -9,6 +9,7 @@
 //   stroke: { n, piece, at, t, d, pace, rate, hr, watts,
 //             driveLen, driveTime, recTime, strokeDist, peakForce, avgForce,
 //             curve: [lbs, ...] }
+//   (a stroke taken during a rest has inRest: true)
 //   rest:   { rest: true, piece, at, hr }   (after: true once the workout is over)
 // at = seconds since the first entry (TV clock, runs through rests);
 // t/d = the PM5's own elapsed time and distance for the piece.
@@ -54,7 +55,7 @@ class StrokeLog {
 
         if (d.forceCurve) this._addCurve(d.forceCurve, now);
         if (ok(d.strokePower) && ok(d.strokeCount)) this._addWatts(d.strokeCount, d.strokePower, piece);
-        if (ok(d.driveLength) && ok(d.strokeCount)) this._addStroke(d, now, piece);
+        if (ok(d.driveLength) && ok(d.strokeCount)) this._addStroke(d, now, piece, resting);
 
         if (finished && this._finishedAt === null && this.entries.length) this._finishedAt = now;
         if (!finished) this._finishedAt = null;
@@ -65,12 +66,13 @@ class StrokeLog {
         if (this.trace.length < 12) this.trace.push(what);
     }
 
-    _addStroke(d, now, piece) {
+    _addStroke(d, now, piece, resting = false) {
         const key = `${piece}:${d.strokeCount}`;
         if (d.strokeCount <= 0 || key === this._count || this.entries.length >= STROKE_LIMIT) return;
         this._count = key;
         this._note(`stroke ${d.strokeCount}`);
         const e = { n: d.strokeCount, piece, at: r1(this._at(now)) };
+        if (resting) e.inRest = true;            // paddling in the rest: kept, but not work
         if (ok(d.elapsedTime)) e.t = r2(d.elapsedTime);
         if (ok(d.distance)) e.d = r1(d.distance);
         if (ok(this._last.pace)) e.pace = r1(this._last.pace);
