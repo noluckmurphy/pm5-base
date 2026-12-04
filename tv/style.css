@@ -544,7 +544,7 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 #pl-ladder .mk.top { top: 0; } #pl-ladder .mk.bot { top: 6.4vh; color: var(--muted); }
 #pl-ladder .dotm { position: absolute; top: 3.9vh; width: 2vh; height: 2vh; border-radius: 50%; background: var(--text); transform: translateX(-50%); }
 #pl-ladder .tick { position: absolute; top: 3.6vh; width: .3vh; height: 2.6vh; background: var(--t-threshold); transform: translateX(-50%); }
-.pl-stats[hidden], .pl-steps[hidden], #pl-notes-box[hidden], #pl-count[hidden], #lg-c2-bench[hidden] { display: none; }
+.pl-stats[hidden], .pl-steps[hidden], #pl-menu[hidden], #pl-notes-box[hidden], #pl-count[hidden], #lg-c2-bench[hidden] { display: none; }
 /* targets view: no road strip, tighter so the ladder fits */
 #page-plan[data-view="targets"] #pl-road { display: none; }
 #pl-targets { display: flex; flex-direction: column; padding-top: 2vh; padding-bottom: 2vh; }
@@ -564,3 +564,16 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 svg text.hr-mark { font-family: var(--num); font-weight: 800; }
 #cmp-chart text.hr-mark { font-size: 15px; fill: #e8eefc; }
 #cmp-chart text.hr-mark.hi { fill: #ff5a5f; }
+
+/* Plan change menu (planedit.js): ← on a plan day */
+#page-plan { position: relative; }
+#pl-menu { position: absolute; z-index: 5; right: 2vw; top: 16vh; width: 44vw; padding: 2.4vh 1.6vw; display: flex; flex-direction: column; gap: 1.2vh;
+    font-family: var(--num); box-shadow: 0 2vh 6vh rgba(0, 0, 0, .6); border: .3vh solid var(--text); }
+#pl-menu-day { font-size: 3.6vh; font-weight: 800; }
+#pl-menu-list { display: flex; flex-direction: column; gap: .8vh; }
+.pl-mi { background: var(--tile); border-radius: .4vh; padding: 1.4vh 1vw; }
+.pl-mi.sel { outline: .3vh solid var(--text); outline-offset: -.3vh; background: #0f2147; }
+.pl-mi .tt { font-size: 3.2vh; font-weight: 800; }
+.pl-mi .ss { font-size: 2.2vh; color: var(--muted); font-weight: 600; }
+.pl-mi.off .tt { color: var(--muted); }
+#pl-menu-foot { font-size: 2.2vh; }

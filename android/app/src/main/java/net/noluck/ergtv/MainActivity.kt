@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var link: PM5Link
     private lateinit var saver: WorkoutSaver
+    private lateinit var plans: PlanStore
     private var wantConnection = false
 
     private val assetLoader by lazy {
@@ -62,6 +63,16 @@ class MainActivity : Activity() {
         saver = WorkoutSaver(this) { name, ok, msg ->
             runOnUiThread { js("window.ergtvSaved && window.ergtvSaved(${q(name)}, $ok, ${q(msg)})") }
         }
+
+        plans = PlanStore(
+            this,
+            onFetched = { ok, text, sha, msg ->
+                runOnUiThread { js("window.ergtvPlanFetched && window.ergtvPlanFetched($ok, ${q(text)}, ${q(sha)}, ${q(msg)})") }
+            },
+            onSaved = { ok, sha, conflict, msg ->
+                runOnUiThread { js("window.ergtvPlanSaved && window.ergtvPlanSaved($ok, ${q(sha)}, $conflict, ${q(msg)})") }
+            },
+        )
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -124,6 +135,14 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun recentWorkouts(limit: Int): String = try { saver.recent(limit) } catch (e: Exception) { "[]" }
+
+        // The plan on the workout-logs branch (PlanStore): answers come back
+        // on window.ergtvPlanFetched / window.ergtvPlanSaved.
+        @JavascriptInterface
+        fun planFetch() = plans.fetch()
+
+        @JavascriptInterface
+        fun planSave(json: String, sha: String, message: String) = plans.save(json, sha, message)
 
         @JavascriptInterface
         fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
