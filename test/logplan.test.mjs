@@ -13,7 +13,7 @@ const TODAY = '2026-11-30';
 test('rows: newest first, filtered by type', () => {
     const all = L.rows(data);
     assert.equal(all.length, data.log.length);
-    assert.equal(all[0].date, '2026-12-02');
+    assert.equal(all[0].date, '2026-12-04');
     assert.equal(all.at(-1).date, '2026-09-21');
     const z2 = L.rows(data, 'zone2');
     assert.ok(z2.length > 0 && z2.every(r => r.type === 'zone2'));
@@ -49,7 +49,7 @@ test('plan: on deck, the road and the countdown', () => {
     assert.equal(d.date, '2026-12-02');
     assert.equal(d.when, null);
     assert.equal(L.onDeck(data, '2026-12-01').when, 'tomorrow');
-    assert.equal(L.onDeck(data, '2026-12-03', ['2026-12-03']).date, '2026-12-05');   // done today: next one
+    assert.equal(L.onDeck(data, '2026-12-04', ['2026-12-04']).date, '2026-12-05');   // done today: next one
     const road = L.road(data, TODAY);
     assert.equal(road.length, 13);
     assert.equal(road[0].today, true);
