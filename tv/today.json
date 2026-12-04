@@ -61,12 +61,24 @@
    ]
   },
   "2026-12-03": {
+   "kind": "rest",
+   "preset": "zone2",
+   "title": "Upper body",
+   "sub": "swapped with Fri",
+   "short": "lift",
+   "label": "Upper body (swapped with Fri)",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
+  },
+  "2026-12-04": {
    "kind": "row",
    "preset": "zone2",
-   "title": "Zone 2 · 30–40′",
+   "title": "Zone 2 · 40′",
    "sub": "HR 125–138 · r18–20",
    "short": "Z2",
-   "label": "Zone 2, 30–40 min",
+   "label": "Zone 2, 40 min (optional, swapped with Thu)",
    "fast": 128,
    "slow": 135,
    "rateLo": 18,
@@ -87,18 +99,6 @@
     "Don't try to beat the last Zone 2 row. It isn't a race.",
     "If HR passes 138, ease the pace, not the rate."
    ]
-  },
-  "2026-12-04": {
-   "kind": "rest",
-   "preset": "zone2",
-   "title": "Rest",
-   "sub": "or upper body only",
-   "short": "rest",
-   "label": "Rest, or upper body only",
-   "fast": 128,
-   "slow": 135,
-   "rateLo": 18,
-   "rateHi": 20
   },
   "2026-12-05": {
    "kind": "row",
@@ -133,7 +133,8 @@
    },
    "notes": [
     "Scored: 1:45.0 or faster at RPE 8 or less, spread 2s or less, is a beat.",
-    "No heavy legs in the 48h before."
+    "No heavy legs in the 48h before.",
+    "Friday's Zone 2 HR ran ~10 bpm high. Sleep well, eat lunch 1.5–2h before, and if the warm-up HR still runs high, hold 1:46 and don't chase a beat."
    ]
   },
   "2026-12-06": {
@@ -647,6 +648,37 @@
    "rates": "24 / 24",
    "spread": 0.0,
    "file": "2026-12-02-1417-free-2x1500m.json"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "zone2",
+   "title": "Zone 2 · 40:00",
+   "workout": "40:00",
+   "detail": "8,937m",
+   "avg": 134.2,
+   "verdict": "HR high",
+   "tone": "warn",
+   "note": "HR 6–12 bpm above Nov 29 at every mark while 1.4s slower; above 138 from 20 min. Short sleep and rowing before lunch on one early meal. A readiness flag, not lost fitness.",
+   "rpe": 5,
+   "hr": 140,
+   "hrRange": [
+    113,
+    155
+   ],
+   "splits": [
+    133.8,
+    134.0,
+    134.3,
+    135.1,
+    135.7,
+    134.6,
+    134.8,
+    134.9,
+    134.9,
+    130.2
+   ],
+   "rates": "20 / 19 / 19 / 19 / 19 / 19 / 20 / 21 / 21 / 21",
+   "file": "2026-12-04-1257-zone2-1x2400s.json"
   }
  ],
  "targets": {
@@ -774,7 +806,7 @@
  "trendNotes": {
   "threshold": "Since the rules started, every threshold day has landed between 1:54.4 and 1:55.2. Steady, and 2 to 3s/500m off 2020 you.",
   "max": "Every scored max day has landed 1:45.3–1:45.7: about 2s/500m off 2020 you. The limiter is holding it, not the speed.",
-  "zone2": "Zone 2 isn't scored. Pace follows the boat, so watch heart rate: Nov 29 held 132 at 2:12.8 with less creep than Nov 20.",
+  "zone2": "Zone 2 isn't scored, so watch heart rate. Nov 29 held 132 at 2:12.8; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, worse day.",
   "test": "No 2k test in this block yet. Dec 12 is the first."
  }
 }
