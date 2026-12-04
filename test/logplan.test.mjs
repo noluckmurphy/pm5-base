@@ -13,19 +13,19 @@ const TODAY = '2026-11-30';
 test('rows: newest first, filtered by type', () => {
     const all = L.rows(data);
     assert.equal(all.length, data.log.length);
-    assert.equal(all[0].date, '2026-11-29');
+    assert.equal(all[0].date, '2026-12-02');
     assert.equal(all.at(-1).date, '2026-09-21');
     const z2 = L.rows(data, 'zone2');
     assert.ok(z2.length > 0 && z2.every(r => r.type === 'zone2'));
 });
 
 test('rows: an Erg TV file not logged yet shows up as its own row', () => {
-    const at = new Date(2026, 11, 1, 18, 0).toISOString();     // local Dec 1
+    const at = new Date(2026, 11, 13, 18, 0).toISOString();    // local Dec 13
     const f = { startedAt: at, plan: { preset: 'threshold' }, totals: { time: 1200, distance: 3000, avgPace: 116.2 },
         pieces: [{ kind: 'distance', distance: 1500, avgPace: 116.0 }, { kind: 'distance', distance: 1500, avgPace: 116.4 }] };
-    const short = { ...f, startedAt: new Date(2026, 11, 2, 18, 0).toISOString(), totals: { time: 120 } };
+    const short = { ...f, startedAt: new Date(2026, 11, 14, 18, 0).toISOString(), totals: { time: 120 } };
     const rows = L.rows(data, 'all', [f, short]);
-    assert.equal(rows[0].date, '2026-12-01');
+    assert.equal(rows[0].date, '2026-12-13');
     assert.equal(rows[0].fromTv, true);
     assert.equal(rows[0].title, 'Threshold · 2×1500m');
     assert.deepEqual(rows[0].splits, [116.0, 116.4]);
@@ -38,7 +38,7 @@ test('trend: threshold band, beat line, 2020 line and the next scored day', () =
     assert.deepEqual(t.band, [115.5, 116.5]);
     assert.equal(t.beat, 114.5);
     assert.equal(t.bench.pace, 112.4);
-    assert.equal(t.next, '2026-12-08');                       // Dec 1 is not scored
+    assert.equal(t.next, '2026-12-08');                       // Dec 2 is not scored
     assert.ok(t.points.some(p => p.pre));
     assert.deepEqual(t.points.map(p => p.date), [...t.points.map(p => p.date)].sort());
     assert.equal(L.trend(data, 'all', TODAY), null);
@@ -46,17 +46,18 @@ test('trend: threshold band, beat line, 2020 line and the next scored day', () =
 
 test('plan: on deck, the road and the countdown', () => {
     const d = L.onDeck(data, TODAY);
-    assert.equal(d.date, '2026-12-01');
-    assert.equal(d.when, 'tomorrow');
-    assert.equal(L.onDeck(data, '2026-12-01', ['2026-12-01']).date, '2026-12-03');   // done today: next one
+    assert.equal(d.date, '2026-12-02');
+    assert.equal(d.when, null);
+    assert.equal(L.onDeck(data, '2026-12-01').when, 'tomorrow');
+    assert.equal(L.onDeck(data, '2026-12-03', ['2026-12-03']).date, '2026-12-05');   // done today: next one
     const road = L.road(data, TODAY);
     assert.equal(road.length, 13);
     assert.equal(road[0].today, true);
     assert.equal(road.at(-1).date, '2026-12-12');
-    assert.deepEqual(road.filter(r => r.gate).map(r => r.date), ['2026-12-01', '2026-12-08']);
+    assert.deepEqual(road.filter(r => r.gate).map(r => r.date), ['2026-12-02', '2026-12-08']);
     assert.equal(L.then(data, '2026-12-01', 5)[0].date, '2026-12-02');
     assert.deepEqual(L.countdown(data, TODAY), { date: '2026-12-12', days: 12 });
-    assert.equal(L.lastLike(data, data.days['2026-12-01']).date, '2026-11-05');
+    assert.equal(L.lastLike(data, data.days['2026-12-02']).date, '2026-11-05');
 });
 
 test('race plans: both until one is chosen', () => {

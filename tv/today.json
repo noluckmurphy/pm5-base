@@ -1,6 +1,6 @@
 {
  "version": 2,
- "updated": "2026-11-30",
+ "updated": "2026-12-04",
  "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
  "blockStart": "2026-09-21",
  "test": "2026-12-12",
@@ -18,6 +18,12 @@
    "rateHi": 20
   },
   "2026-12-01": {
+   "kind": "rest",
+   "title": "Rest",
+   "sub": "moved the return check to Wed",
+   "short": "rest"
+  },
+  "2026-12-02": {
    "kind": "row",
    "preset": "threshold",
    "title": "Return check",
@@ -25,7 +31,7 @@
    "short": "check",
    "gate": 1,
    "scored": false,
-   "label": "Return check 2×1500m / 5:00r",
+   "label": "Return check 2×1500m / 5:00r @ 1:56.5",
    "piece": {
     "kind": "distance",
     "total": 1500,
@@ -53,12 +59,6 @@
     "First real work since Nov 14. It's a check, not a test.",
     "If piece 1 feels rough, stop and row easy. That's fine."
    ]
-  },
-  "2026-12-02": {
-   "kind": "lift",
-   "title": "Lift · legs",
-   "sub": "last heavy one before the test",
-   "short": "lift"
   },
   "2026-12-03": {
    "kind": "row",
@@ -90,9 +90,15 @@
   },
   "2026-12-04": {
    "kind": "rest",
+   "preset": "zone2",
    "title": "Rest",
    "sub": "or upper body only",
-   "short": "rest"
+   "short": "rest",
+   "label": "Rest, or upper body only",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
   },
   "2026-12-05": {
    "kind": "row",
@@ -263,15 +269,15 @@
    "sub": "open 1:47 or 1:48 · 30+ for the last 300",
    "short": "TEST",
    "test": true,
-   "label": "2k test, open 1:47",
+   "label": "2k test, open 1:47–1:48 (set Dec 8)",
    "piece": {
     "kind": "distance",
     "total": 2000,
     "reps": 1
    },
-   "fast": 106.5,
-   "slow": 107.5,
-   "pace": 107.0,
+   "fast": 107.0,
+   "slow": 108.0,
+   "pace": 107.5,
    "rateLo": 28,
    "rateHi": 29,
    "warmup": {
@@ -286,8 +292,9 @@
     "text": "Easy"
    },
    "notes": [
-    "Wear the HR strap.",
-    "Race plan on the Plan page."
+    "Hold the opening pace through 1500m.",
+    "30+ for the last 300m.",
+    "Wear the HR strap. Race plan is on the Plan page."
    ]
   }
  },
@@ -616,6 +623,30 @@
    ],
    "rates": "21 / 20 / 19 / 19 / 20 / 20 / 20 / 19 / 20 / 20",
    "file": "2026-11-29-1222-zone2-1x2400s.json"
+  },
+  {
+   "date": "2026-12-02",
+   "type": "threshold",
+   "title": "Threshold · 2×1500m",
+   "workout": "2×1500m",
+   "detail": "5:00r · return check",
+   "avg": 115.9,
+   "verdict": "not scored",
+   "tone": "neutral",
+   "note": "Both pieces 1:55.9, every 250m within 0.7s, at RPE 6 (Nov 5's 2×1500m was 1:55.1 at RPE 7). HR 111→159 and 120→165. Fitness looks intact after the flu and vacation.",
+   "rpe": 6,
+   "hr": 148,
+   "hrRange": [
+    145,
+    165
+   ],
+   "splits": [
+    115.9,
+    115.9
+   ],
+   "rates": "24 / 24",
+   "spread": 0.0,
+   "file": "2026-12-02-1417-free-2x1500m.json"
   }
  ],
  "targets": {
