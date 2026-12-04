@@ -29,21 +29,50 @@ const compareLogic = {
     // stroke (rest samples included); else each split's HR at its middle.
     hrSeries(s) {
         if (Array.isArray(s?.strokes) && s.strokes.some(e => e.hr > 0)) {
-            return s.strokes.filter(e => e.hr > 0 && e.hr < 255 && !e.after && Number.isFinite(e.at)).map(e => ({ min: e.at / 60, hr: e.hr }));
+            return s.strokes.filter(e => e.hr > 0 && e.hr < 255 && !e.after && Number.isFinite(e.at)).map(e => ({ min: e.at / 60, hr: e.hr, rest: !!e.rest || compareLogic.inRest(e, s.pieces), piece: e.piece ?? 1 }));
         }
         const out = [];
         let base = 0;
-        for (const p of s?.pieces ?? []) {
+        for (const [i, p] of (s?.pieces ?? []).entries()) {
             let prev = 0, t = 0;
             for (const sp of p.splits ?? []) {
                 const dur = compareLogic._splitSecs(p, sp, prev);
-                if (sp.hr > 0 && Number.isFinite(dur)) out.push({ min: (base + t + dur / 2) / 60, hr: sp.hr });
+                if (sp.hr > 0 && Number.isFinite(dur)) out.push({ min: (base + t + dur / 2) / 60, hr: sp.hr, rest: false, piece: p.n ?? i + 1 });
                 t += Number.isFinite(dur) ? dur : 0;
                 prev = sp.mark;
             }
             base += p.time ?? t;
         }
         return out;
+    },
+
+    // A stroke taken in a rest (paddling): flagged since 1.0.39, and for older
+    // files it has run past its piece's length.
+    inRest(e, pieces) {
+        if (e.inRest) return true;
+        const p = (pieces ?? []).find(q => q.n === e.piece) ?? pieces?.[(e.piece ?? 1) - 1];
+        if (!p || e.rest || !(p.total > 0)) return false;
+        return p.kind === 'time' ? e.t > p.total + 1 : e.d > p.total + 1;
+    },
+
+    // High and low HR to label on the chart: per piece while working (rests
+    // left out), the low after the piece's first minute so it isn't just the
+    // HR still climbing from the start or the rest. More than 3 pieces: one
+    // high and one low for the whole row. Points are hrSeries points.
+    LOW_SKIP_MIN: 1,
+    hrMarks(series) {
+        const work = (series ?? []).filter(p => !p.rest);
+        if (!work.length) return [];
+        const pieces = [...new Set(work.map(p => p.piece ?? 1))];
+        const groups = pieces.length > 3 ? [work] : pieces.map(k => work.filter(p => (p.piece ?? 1) === k));
+        return groups.map(g => {
+            const start = g[0].min;
+            const settled = g.filter(p => p.min - start >= compareLogic.LOW_SKIP_MIN);
+            const pool = settled.length ? settled : g;
+            const hi = g.reduce((a, p) => (p.hr > a.hr ? p : a));
+            const lo = pool.reduce((a, p) => (p.hr < a.hr ? p : a));
+            return { piece: pieces.length > 3 ? null : g[0].piece ?? 1, hi, lo };
+        });
     },
 
     // Seconds a split took: its length for time pieces, pace x metres for distance.
@@ -53,7 +82,7 @@ const compareLogic = {
 
     // HR change per 10 minutes after the warm-up (least-squares slope).
     hrCreep(series) {
-        const pts = (series ?? []).filter(p => p.min >= compareLogic.WARMUP_MIN);
+        const pts = (series ?? []).filter(p => !p.rest && p.min >= compareLogic.WARMUP_MIN);
         if (pts.length < 2 || pts[pts.length - 1].min - pts[0].min < 5) return null;
         const n = pts.length;
         const mx = pts.reduce((a, p) => a + p.min, 0) / n;
@@ -67,7 +96,7 @@ const compareLogic = {
     zoneMinutes(s, lo, hi) {
         const total = Math.round((s?.totals?.time ?? 0) / 60);
         if (Array.isArray(s?.strokes) && s.strokes.some(e => e.hr > 0 && !e.rest)) {
-            const st = s.strokes.filter(e => !e.rest && Number.isFinite(e.at));
+            const st = s.strokes.filter(e => !e.rest && !compareLogic.inRest(e, s.pieces) && Number.isFinite(e.at));
             let secs = 0;
             for (let i = 1; i < st.length; i++) {
                 const dt = Math.min(10, st[i].at - st[i - 1].at);

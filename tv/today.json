@@ -1,17 +1,780 @@
 {
-  "updated": "2026-12-02",
-  "source": "rowing/current-plan.md",
-  "days": {
-    "2026-12-02": { "preset": "threshold", "label": "Return check 2×1500m / 5:00r @ 1:56.5", "piece": { "kind": "distance", "total": 1500, "reps": 2, "rest": 300 }, "fast": 116.0, "slow": 117.0, "rateLo": 24, "rateHi": 26, "notes": ["Not scored, just a return check", "Stop after one piece if it's a fight"] },
-    "2026-12-03": { "preset": "zone2", "label": "Zone 2, 30–40 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20, "notes": ["HR 125–138, conversational"] },
-    "2026-12-04": { "preset": "zone2", "label": "Rest, or upper body only", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-12-05": { "preset": "max", "label": "Max 4×500m / 1:00r @ 1:46", "piece": { "kind": "distance", "total": 500, "reps": 4, "rest": 60 }, "fast": 105.5, "slow": 106.5, "rateLo": 28, "rateHi": 29, "notes": ["Scored: a beat needs 1:45.0 or faster at RPE 8 or lower", "Even splits, no hero first piece"] },
-    "2026-12-06": { "preset": "zone2", "label": "Long Zone 2, 40–50 min", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20, "notes": ["HR under ~138"] },
-    "2026-12-07": { "preset": "zone2", "label": "Rest, or 20 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-12-08": { "preset": "threshold", "label": "Threshold 2×2000m / 5:00r", "piece": { "kind": "distance", "total": 2000, "reps": 2, "rest": 300 }, "fast": 115.5, "slow": 116.5, "rateLo": 24, "rateHi": 26, "notes": ["Scored, and it sets the test opening pace", "RPE 7 or lower opens the test at 1:47, 8+ at 1:48"] },
-    "2026-12-09": { "preset": "zone2", "label": "Rest, or 20 min easy", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-12-10": { "preset": "max", "label": "Sharpener 4×1' @ 1:46 / 2:00r", "piece": { "kind": "time", "total": 60, "reps": 4, "rest": 120 }, "fast": 105.5, "slow": 106.5, "rateLo": 28, "rateHi": 29, "notes": ["20 min easy first"] },
-    "2026-12-11": { "preset": "zone2", "label": "Rest", "fast": 128, "slow": 135, "rateLo": 18, "rateHi": 20 },
-    "2026-12-12": { "preset": "test", "label": "2k test, open 1:47–1:48 (set Dec 8)", "piece": { "kind": "distance", "total": 2000, "reps": 1 }, "fast": 107.0, "slow": 108.0, "rateLo": 28, "rateHi": 29, "notes": ["Hold the opening pace through 1500m", "30+ for the last 300m", "Wear the HR strap"] }
+ "version": 2,
+ "updated": "2026-12-04",
+ "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
+ "blockStart": "2026-09-21",
+ "test": "2026-12-12",
+ "days": {
+  "2026-11-30": {
+   "kind": "rest",
+   "preset": "zone2",
+   "title": "Rest",
+   "sub": "or 20–30 min easy",
+   "short": "rest",
+   "label": "Rest, or 20–30 min easy",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
+  },
+  "2026-12-01": {
+   "kind": "rest",
+   "title": "Rest",
+   "sub": "moved the return check to Wed",
+   "short": "rest"
+  },
+  "2026-12-02": {
+   "kind": "row",
+   "preset": "threshold",
+   "title": "Return check",
+   "sub": "2×1500m @ 1:56.5 · not scored",
+   "short": "check",
+   "gate": 1,
+   "scored": false,
+   "label": "Return check 2×1500m / 5:00r @ 1:56.5",
+   "piece": {
+    "kind": "distance",
+    "total": 1500,
+    "reps": 2,
+    "rest": 300
+   },
+   "fast": 116.0,
+   "slow": 117.0,
+   "pace": 116.5,
+   "rateLo": 24,
+   "rateHi": 26,
+   "lastLike": "2026-11-05",
+   "warmup": {
+    "min": 12,
+    "text": "8′ easy r20, then 3 × 20 strokes building to 1:56"
+   },
+   "main": {
+    "text": "Boat on 1:56.5. Stand and walk in the rest"
+   },
+   "cooldown": {
+    "min": 8,
+    "text": "Easy, HR under 125"
+   },
+   "notes": [
+    "First real work since Nov 14. It's a check, not a test.",
+    "If piece 1 feels rough, stop and row easy. That's fine."
+   ]
+  },
+  "2026-12-03": {
+   "kind": "row",
+   "preset": "zone2",
+   "title": "Zone 2 · 30–40′",
+   "sub": "HR 125–138 · r18–20",
+   "short": "Z2",
+   "label": "Zone 2, 30–40 min",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20,
+   "lastLike": "2026-11-29",
+   "warmup": {
+    "min": 5,
+    "text": "Very easy, let HR settle"
+   },
+   "main": {
+    "text": "30–40′ at 2:08–2:15, HR 125–138. Talk in full sentences"
+   },
+   "cooldown": {
+    "min": 3,
+    "text": "Easy"
+   },
+   "notes": [
+    "Don't try to beat the last Zone 2 row. It isn't a race.",
+    "If HR passes 138, ease the pace, not the rate."
+   ]
+  },
+  "2026-12-04": {
+   "kind": "rest",
+   "preset": "zone2",
+   "title": "Rest",
+   "sub": "or upper body only",
+   "short": "rest",
+   "label": "Rest, or upper body only",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
+  },
+  "2026-12-05": {
+   "kind": "row",
+   "preset": "max",
+   "title": "Max · 4×500m / 1:00r",
+   "sub": "@ 1:46 · r28–29 · scored",
+   "short": "max",
+   "scored": true,
+   "label": "Max: broken 2k 4×500m / 1:00r @ 1:46",
+   "piece": {
+    "kind": "distance",
+    "total": 500,
+    "reps": 4,
+    "rest": 60
+   },
+   "fast": 105.5,
+   "slow": 106.5,
+   "pace": 106.0,
+   "rateLo": 28,
+   "rateHi": 29,
+   "lastLike": "2026-10-21",
+   "warmup": {
+    "min": 12,
+    "text": "10′ easy, then 3 × 10 strokes at race pace"
+   },
+   "main": {
+    "text": "Boat on 1:46. Even pieces, no flyer on the first"
+   },
+   "cooldown": {
+    "min": 8,
+    "text": "Easy, HR under 125"
+   },
+   "notes": [
+    "Scored: 1:45.0 or faster at RPE 8 or less, spread 2s or less, is a beat.",
+    "No heavy legs in the 48h before."
+   ]
+  },
+  "2026-12-06": {
+   "kind": "row",
+   "preset": "zone2",
+   "title": "Long Zone 2 · 40–50′",
+   "sub": "HR under 138",
+   "short": "long Z2",
+   "label": "Long Zone 2, 40–50 min",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20,
+   "lastLike": "2026-11-29",
+   "warmup": {
+    "min": 5,
+    "text": "Very easy, let HR settle"
+   },
+   "main": {
+    "text": "40–50′ at 2:08–2:15, HR under 138"
+   },
+   "cooldown": {
+    "min": 3,
+    "text": "Easy"
+   },
+   "notes": [
+    "Not scored. Watch the HR creep, not the pace."
+   ]
+  },
+  "2026-12-07": {
+   "kind": "rest",
+   "preset": "zone2",
+   "title": "Rest",
+   "sub": "or 20 min easy",
+   "short": "rest",
+   "label": "Rest, or 20 min easy",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
+  },
+  "2026-12-08": {
+   "kind": "row",
+   "preset": "threshold",
+   "title": "Threshold · 2×2000m / 5:00r",
+   "sub": "@ 1:55.5–1:56.5 · scored · sets the opening",
+   "short": "2×2k",
+   "gate": 2,
+   "scored": true,
+   "label": "Threshold 2×2000m / 5:00r",
+   "piece": {
+    "kind": "distance",
+    "total": 2000,
+    "reps": 2,
+    "rest": 300
+   },
+   "fast": 115.5,
+   "slow": 116.5,
+   "rateLo": 24,
+   "rateHi": 26,
+   "lastLike": "2026-11-14",
+   "warmup": {
+    "min": 12,
+    "text": "8′ easy r20, then 3 × 20 strokes building to 1:56"
+   },
+   "main": {
+    "text": "Boat in the band. Stand and walk in the rest"
+   },
+   "cooldown": {
+    "min": 8,
+    "text": "Easy, HR under 125"
+   },
+   "notes": [
+    "Sets the race opening: 1:47 at RPE 7 or less, 1:48 at RPE 8 or more.",
+    "Also decides race plan A or B."
+   ]
+  },
+  "2026-12-09": {
+   "kind": "rest",
+   "preset": "zone2",
+   "title": "Rest",
+   "sub": "or 20 min easy",
+   "short": "rest",
+   "label": "Rest, or 20 min easy",
+   "fast": 128,
+   "slow": 135,
+   "rateLo": 18,
+   "rateHi": 20
+  },
+  "2026-12-10": {
+   "kind": "row",
+   "preset": "max",
+   "title": "Sharpener · 4×1′",
+   "sub": "20′ easy + 4×1′ @ 1:46 / 2:00r",
+   "short": "4×1′",
+   "label": "Sharpener 4×1′ @ 1:46 / 2:00r",
+   "piece": {
+    "kind": "time",
+    "total": 60,
+    "reps": 4,
+    "rest": 120
+   },
+   "fast": 105.5,
+   "slow": 106.5,
+   "pace": 106.0,
+   "rateLo": 28,
+   "rateHi": 29,
+   "warmup": {
+    "min": 20,
+    "text": "20′ easy, r20"
+   },
+   "main": {
+    "text": "4 × 1′ at 1:46, 2:00 rest. Crisp, not hard"
+   },
+   "cooldown": {
+    "min": 8,
+    "text": "Easy"
+   },
+   "notes": [
+    "Wakes the legs up. Stop if anything hurts."
+   ]
+  },
+  "2026-12-11": {
+   "kind": "rest",
+   "title": "Rest",
+   "sub": "full rest",
+   "short": "rest"
+  },
+  "2026-12-12": {
+   "kind": "row",
+   "preset": "test",
+   "title": "2k test",
+   "sub": "open 1:47 or 1:48 · 30+ for the last 300",
+   "short": "TEST",
+   "test": true,
+   "label": "2k test, open 1:47–1:48 (set Dec 8)",
+   "piece": {
+    "kind": "distance",
+    "total": 2000,
+    "reps": 1
+   },
+   "fast": 107.0,
+   "slow": 108.0,
+   "pace": 107.5,
+   "rateLo": 28,
+   "rateHi": 29,
+   "warmup": {
+    "min": 15,
+    "text": "10′ easy, 3 × 10 strokes at race pace, 3′ easy"
+   },
+   "main": {
+    "text": "Open at the Dec 8 pace, hold through 1500m, 30+ for the last 300"
+   },
+   "cooldown": {
+    "min": 10,
+    "text": "Easy"
+   },
+   "notes": [
+    "Hold the opening pace through 1500m.",
+    "30+ for the last 300m.",
+    "Wear the HR strap. Race plan is on the Plan page."
+   ]
   }
+ },
+ "log": [
+  {
+   "date": "2026-09-21",
+   "type": "threshold",
+   "title": "Threshold · 3×1500m",
+   "workout": "3×1500m",
+   "detail": "4:00r",
+   "avg": 117.4,
+   "verdict": "pre-system",
+   "tone": "muted",
+   "note": "Before the scoring rules.",
+   "splits": [
+    118.5,
+    116.5,
+    117.3
+   ],
+   "spread": 2.0,
+   "pre": true
+  },
+  {
+   "date": "2026-10-01",
+   "type": "threshold",
+   "title": "Threshold · 4×1000m",
+   "workout": "4×1000m",
+   "detail": "3:00r",
+   "avg": 114.9,
+   "verdict": "pre-system",
+   "tone": "muted",
+   "note": "Before the scoring rules. Descended every piece.",
+   "splits": [
+    115.7,
+    115.1,
+    114.7,
+    114.1
+   ],
+   "spread": 1.6,
+   "pre": true
+  },
+  {
+   "date": "2026-10-05",
+   "type": "max",
+   "title": "Max · 6×500m",
+   "workout": "6×500m",
+   "detail": "2:00r",
+   "avg": 106.6,
+   "verdict": "pre-system",
+   "tone": "muted",
+   "note": "Before the scoring rules.",
+   "splits": [
+    107.4,
+    107.3,
+    107.7,
+    106.6,
+    106.2,
+    104.9
+   ],
+   "rates": "26–29",
+   "spread": 2.8,
+   "pre": true
+  },
+  {
+   "date": "2026-10-19",
+   "type": "threshold",
+   "title": "Threshold · 3×1500m",
+   "workout": "3×1500m",
+   "detail": "4:00r",
+   "avg": 117.0,
+   "verdict": "pre-system",
+   "tone": "muted",
+   "note": "Roughly 1:57 each. Threshold flat vs Sep 21.",
+   "rates": "25",
+   "pre": true
+  },
+  {
+   "date": "2026-10-21",
+   "type": "max",
+   "title": "Max · 4×500m",
+   "workout": "4×500m",
+   "detail": "1:00r · 7:03.0",
+   "avg": 105.7,
+   "verdict": "beat",
+   "tone": "good",
+   "note": "Flattest pacing on record (0.1s spread), no sandbagged opener. Beat 1:47 by 1.3s.",
+   "rpe": 8,
+   "splits": [
+    105.8,
+    105.8,
+    105.7,
+    105.7
+   ],
+   "rates": "29 / 27 / 28 / 28",
+   "spread": 0.1
+  },
+  {
+   "date": "2026-10-26",
+   "type": "threshold",
+   "title": "Threshold · 5×1000m",
+   "workout": "5×1000m",
+   "detail": "2:00r",
+   "avg": 114.4,
+   "verdict": "beat",
+   "tone": "good",
+   "note": "Beat by 1.1s. The 1:53.1 last piece was a deliberate surge.",
+   "rpe": 8,
+   "splits": [
+    114.9,
+    114.9,
+    114.8,
+    114.2,
+    113.1
+   ],
+   "rates": "25 / 25 / 25 / 25 / 26",
+   "spread": 1.8
+  },
+  {
+   "date": "2026-10-30",
+   "type": "max",
+   "title": "Max · 6×500m",
+   "workout": "6×500m",
+   "detail": "1:40r",
+   "avg": 105.4,
+   "verdict": "beat · RPE 9–10",
+   "tone": "warn",
+   "note": "Went too hard on piece 5, about 3 min off before piece 6. Target raised to 1:46 at your call.",
+   "rpe": "9–10",
+   "splits": [
+    106.0,
+    105.7,
+    105.6,
+    105.8,
+    105.0,
+    104.5
+   ],
+   "rates": "27 / 27 / 29 / 28 / 28 / 29",
+   "spread": 1.5
+  },
+  {
+   "date": "2026-11-03",
+   "type": "zone2",
+   "title": "Zone 2 · 20:00",
+   "workout": "20:00",
+   "detail": "4,624m + elliptical",
+   "avg": 129.7,
+   "verdict": "in band",
+   "tone": "good",
+   "note": "Hip and back test drive. HR 128–135 on both parts.",
+   "hr": 131,
+   "hrRange": [
+    128,
+    135
+   ],
+   "splits": [
+    130.5,
+    130.4,
+    130.8,
+    130.1,
+    126.7
+   ],
+   "rates": "20 / 20 / 20 / 20 / 22"
+  },
+  {
+   "date": "2026-11-05",
+   "type": "threshold",
+   "title": "Threshold · 2×1500m",
+   "workout": "2×1500m",
+   "detail": "5:00r",
+   "avg": 115.1,
+   "verdict": "beat · raise",
+   "tone": "good",
+   "note": "No pain. Second beat in a row, so threshold went 1s faster.",
+   "rpe": 7,
+   "splits": [
+    115.5,
+    114.7
+   ],
+   "rates": "25 / 25",
+   "spread": 0.8
+  },
+  {
+   "date": "2026-11-08",
+   "type": "zone2",
+   "title": "Zone 2 · 20:00",
+   "workout": "20:00",
+   "detail": "4,702m + elliptical",
+   "avg": 127.6,
+   "verdict": "went Zone 3",
+   "tone": "warn",
+   "note": "Pushed to beat Nov 3. HR 145–155, so it was low Zone 3, not recovery.",
+   "rpe": 5,
+   "hr": 150,
+   "hrRange": [
+    145,
+    155
+   ],
+   "splits": [
+    128.4,
+    128.7,
+    128.3,
+    127.9,
+    124.4
+   ],
+   "rates": "23 / 22 / 22 / 22 / 24"
+  },
+  {
+   "date": "2026-11-10",
+   "type": "max",
+   "title": "Max · 1000m + 2×500m",
+   "workout": "1000m + 2×500m",
+   "detail": "7:01.2",
+   "avg": 105.3,
+   "verdict": "miss · RPE",
+   "tone": "bad",
+   "note": "Best broken 2k so far, but RPE 9 at target pace is a miss by rule. Targets hold.",
+   "rpe": 9,
+   "splits": [
+    105.7,
+    105.0,
+    104.6
+   ],
+   "rates": "28 / 29 / 30",
+   "spread": 1.1
+  },
+  {
+   "date": "2026-11-12",
+   "type": "zone2",
+   "title": "Zone 2 · 30:00",
+   "workout": "30:00",
+   "detail": "6,666m",
+   "avg": 135.0,
+   "verdict": "in band",
+   "tone": "good",
+   "note": "Polar avg 128, max 142. Stayed in the band.",
+   "hr": 128,
+   "hrRange": [
+    null,
+    142
+   ],
+   "splits": [
+    133.4,
+    134.8,
+    136.6,
+    135.3,
+    134.8
+   ],
+   "rates": "19"
+  },
+  {
+   "date": "2026-11-14",
+   "type": "threshold",
+   "title": "Threshold · 2×2000m",
+   "workout": "2×2000m",
+   "detail": "5:00r",
+   "avg": 115.2,
+   "verdict": "on target",
+   "tone": "neutral",
+   "note": "Even negative split. On target, so the test opens at 1:47.",
+   "rpe": 7,
+   "hr": 167,
+   "hrRange": [
+    165,
+    169
+   ],
+   "splits": [
+    115.6,
+    114.9
+   ],
+   "rates": "25 / 25",
+   "spread": 0.7
+  },
+  {
+   "date": "2026-11-20",
+   "type": "zone2",
+   "title": "Zone 2 · 30:00",
+   "workout": "30:00",
+   "detail": "6,873m · post-flu",
+   "avg": 130.9,
+   "verdict": "HR drifted",
+   "tone": "warn",
+   "note": "First row after the flu. Pace flat, HR climbed 129 → 148.",
+   "rpe": 5,
+   "hr": 138,
+   "hrRange": [
+    129,
+    148
+   ],
+   "splits": [
+    130.6,
+    131.0,
+    131.3,
+    132.0,
+    129.6
+   ],
+   "rates": "20 / 21 / 20 / 20 / 21",
+   "file": "2026-11-20-1615-zone2-1x1800s.json"
+  },
+  {
+   "date": "2026-11-29",
+   "type": "zone2",
+   "title": "Zone 2 · 40:00",
+   "workout": "40:00",
+   "detail": "9,030m",
+   "avg": 132.8,
+   "verdict": "in band",
+   "tone": "good",
+   "note": "Pace flat, HR creep +4.0/10 min, down from +5.8 on Nov 20.",
+   "rpe": 4,
+   "hr": 132,
+   "hrRange": [
+    119,
+    140
+   ],
+   "splits": [
+    132.4,
+    132.8,
+    132.8,
+    133.0,
+    132.7,
+    132.3,
+    133.4,
+    133.7,
+    133.0,
+    132.4
+   ],
+   "rates": "21 / 20 / 19 / 19 / 20 / 20 / 20 / 19 / 20 / 20",
+   "file": "2026-11-29-1222-zone2-1x2400s.json"
+  },
+  {
+   "date": "2026-12-02",
+   "type": "threshold",
+   "title": "Threshold · 2×1500m",
+   "workout": "2×1500m",
+   "detail": "5:00r · return check",
+   "avg": 115.9,
+   "verdict": "not scored",
+   "tone": "neutral",
+   "note": "Both pieces 1:55.9, every 250m within 0.7s, at RPE 6 (Nov 5's 2×1500m was 1:55.1 at RPE 7). HR 111→159 and 120→165. Fitness looks intact after the flu and vacation.",
+   "rpe": 6,
+   "hr": 148,
+   "hrRange": [
+    145,
+    165
+   ],
+   "splits": [
+    115.9,
+    115.9
+   ],
+   "rates": "24 / 24",
+   "spread": 0.0,
+   "file": "2026-12-02-1417-free-2x1500m.json"
+  }
+ ],
+ "targets": {
+  "max": {
+   "label": "Max · race pace",
+   "pace": 106.0,
+   "beats": 0,
+   "misses": 1,
+   "note": "Nov 10 was a miss on RPE 9. One more → 1:47."
+  },
+  "threshold": {
+   "label": "Threshold",
+   "fast": 115.5,
+   "slow": 116.5,
+   "beats": 0,
+   "misses": 0,
+   "note": "Raised Nov 5 by rule. Nov 14 on target."
+  },
+  "zone2": {
+   "label": "Zone 2 · heart rate",
+   "lo": 125,
+   "hi": 138,
+   "note": "Never scored · pace follows the boat",
+   "note2": "Re-set after Dec 12 from test max HR + resting HR."
+  },
+  "rule": "The thermostat: two beats in a row at RPE ≤8 → 1s faster · two misses → 1s easier"
+ },
+ "race": {
+  "date": "2026-12-12",
+  "pickBy": "2026-12-08",
+  "chosen": null,
+  "plans": [
+   {
+    "id": "A",
+    "name": "Data plan",
+    "total": 425.0,
+    "sub": "avg 1:46.3 · what today says",
+    "splits": [
+     {
+      "seg": "0–500",
+      "tag": "Open",
+      "pace": 107.0,
+      "note": "r28–29 · boat from stroke 1"
+     },
+     {
+      "seg": "500–1000",
+      "tag": "Settle",
+      "pace": 107.5,
+      "note": "r28 · long, relaxed"
+     },
+     {
+      "seg": "1000–1500",
+      "tag": "Dark 500",
+      "pace": 107.0,
+      "note": "r28–29 · hold, don't fade"
+     },
+     {
+      "seg": "1500–2000",
+      "tag": "Go",
+      "pace": 103.5,
+      "note": "30+ for the last 300"
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "name": "Sub-7 plan",
+    "total": 419.5,
+    "sub": "avg 1:44.9 · 5.5s faster than A",
+    "splits": [
+     {
+      "seg": "0–500",
+      "tag": "Open",
+      "pace": 105.5,
+      "note": "r29–30 · no flyer"
+     },
+     {
+      "seg": "500–1000",
+      "tag": "Settle",
+      "pace": 105.5,
+      "note": "r29 · long, relaxed"
+     },
+     {
+      "seg": "1000–1500",
+      "tag": "Dark 500",
+      "pace": 105.0,
+      "note": "r29–30 · hold, don't fade"
+     },
+     {
+      "seg": "1500–2000",
+      "tag": "Go",
+      "pace": 103.5,
+      "note": "30+ for the last 300"
+     }
+    ]
+   }
+  ],
+  "projected": [
+   423,
+   429
+  ],
+  "bestBroken": 421.2,
+  "pb": 415.2,
+  "sub7": 420.0
+ },
+ "bench2020": {
+  "twoK": 415.2,
+  "fiveK": 1124.9,
+  "zone2": {
+   "text": "Easy HR 120–135 sat at 2:14–2:23. You're already quicker at the same heart rate."
+  },
+  "threshold": {
+   "pace": 112.4,
+   "label": "2020 you · 5k PB pace 1:52.4"
+  },
+  "max": {
+   "pace": 103.8,
+   "label": "2020 you · 2k PB pace 1:43.8"
+  },
+  "test": {
+   "pace": 103.8,
+   "label": "2020 you · 2k PB 6:55.2"
+  }
+ },
+ "trendNotes": {
+  "threshold": "Since the rules started, every threshold day has landed between 1:54.4 and 1:55.2. Steady, and 2 to 3s/500m off 2020 you.",
+  "max": "Every scored max day has landed 1:45.3–1:45.7: about 2s/500m off 2020 you. The limiter is holding it, not the speed.",
+  "zone2": "Zone 2 isn't scored. Pace follows the boat, so watch heart rate: Nov 29 held 132 at 2:12.8 with less creep than Nov 20.",
+  "test": "No 2k test in this block yet. Dec 12 is the first."
+ }
 }
