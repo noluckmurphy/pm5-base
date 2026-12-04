@@ -5,7 +5,8 @@
 //   log       [{ date, type, title, detail, avg, verdict, tone, rpe, hr, splits, pre, file, note }]
 //   targets, race, bench2020, trendNotes
 // Claude writes that file from rowing/current-plan.md, workout-log.md and
-// adjustment-rules.md; the TV only reads it.
+// adjustment-rules.md. It lives as plan/today.json on the workout-logs
+// branch; the TV's Plan page can skip, swap or push a day (planedit.js).
 
 const logPlan = {
     TYPES: ['all', 'zone2', 'threshold', 'max', 'test'],

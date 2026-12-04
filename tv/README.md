@@ -52,13 +52,40 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
   "not logged yet" rows.
 * **Plan**: a 13-day road to the 2k test with the two gates, the on-deck
   session (warm-up, main, cool-down, coach notes, last time) and the days
-  after it. OK loads the picked day into Setup. → shows the thermostat
+  after it. OK loads the picked day into Setup. ← opens *Change the plan*
+  for the picked day: Skip this session, Swap with the next session, Push
+  a day (later sessions slide until a rest day takes the shift; the test
+  day never moves), and Undo last TV change. → shows the thermostat
   targets, the race plans (both until Claude picks one by writing
   `race.chosen`) and the pace ladder.
 
 Log and Plan read `today.json` v2 (`days`, `log`, `targets`, `race`,
-`bench2020`, `trendNotes`), which Claude writes from `rowing/current-plan.md`,
-`workout-log.md` and `adjustment-rules.md` and deploys through master.
+`bench2020`, `trendNotes`, `changes`), which Claude writes from
+`rowing/current-plan.md`, `workout-log.md` and `adjustment-rules.md`.
+
+### Where the plan lives (no redeploy for plan changes)
+
+The live plan is **`plan/today.json` on the `workout-logs` branch**, not
+master, so a plan change is one commit there and never needs a new build or
+a Pages deploy. The app reads it once at launch:
+
+1. TV app: GitHub Contents API through `PlanStore.kt` (no CDN cache; keeps
+   the file's sha). Browser: `raw.githubusercontent.com/.../workout-logs/plan/today.json`.
+2. Offline: the last copy this TV read (localStorage `erg-tv-plan`).
+3. Else `tv/today.json` bundled with the build (a frozen fallback; it no
+   longer needs updating on master).
+
+The TV writes the same file from the Plan page (`planedit.js`, pinned by
+`test/planedit.test.mjs`) with the sha it read, so it can never overwrite a
+newer edit: on a conflict it re-reads and applies the change once more.
+Each TV change appends `{ at, by: 'tv', action, date, summary, before }` to
+`changes`; Undo restores `before` while that change is still the newest.
+
+**When Claude edits the plan:** fetch `workout-logs`, edit
+`plan/today.json`, append `{ at, by: 'claude', summary }` to `changes`
+(this also stops a TV Undo from wiping the edit), commit and push to
+`workout-logs`. Fold any `by: 'tv'` entries into `rowing/current-plan.md`
+the next time a session is logged.
 
 Back lights the strip; ← → pick a page, OK opens it, Back again closes the
 app. The app moves to Race on the first stroke and to Finish once when the

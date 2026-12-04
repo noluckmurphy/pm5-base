@@ -20,6 +20,7 @@
         <script src="nav.js"></script>
         <script src="compare.js"></script>
         <script src="logplan.js"></script>
+        <script src="planedit.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -313,10 +314,16 @@
                     <div class="page-foot"><div id="pl-ok"></div><div id="pl-pm5" class="muted"></div></div>
                 </div>
                 <aside class="pl-side">
-                    <div class="cap row-cap pl-then-cap"><span>Then</span><span>↑ ↓ pick · → targets</span></div>
+                    <div class="cap row-cap pl-then-cap"><span>Then</span><span>↑ ↓ pick · ← change · → targets</span></div>
                     <div id="pl-then"></div>
                     <div id="pl-count"><span id="pl-count-what"></span><span id="pl-count-days"></span></div>
                 </aside>
+            </div>
+            <div id="pl-menu" class="panel" hidden>
+                <div class="cap">Change the plan</div>
+                <div id="pl-menu-day"></div>
+                <div id="pl-menu-list"></div>
+                <div id="pl-menu-foot" class="muted"></div>
             </div>
             <div id="pl-targets" class="panel">
                 <div class="su-head">

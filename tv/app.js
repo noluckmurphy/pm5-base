@@ -11,7 +11,8 @@
 const $ = sel => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 const NATIVE = typeof PM5Native !== 'undefined' && PM5Native.available();
-const PLAN_URL = 'https://noluckmurphy.github.io/pm5-base/tv/today.json';
+const PLAN_URL = 'https://raw.githubusercontent.com/noluckmurphy/pm5-base/workout-logs/plan/today.json';
+const PLAN_CACHE_KEY = 'erg-tv-plan';
 const STORAGE_KEY = 'erg-tv-v2';
 const PRESET_ORDER = ['threshold', 'max', 'test', 'zone2', 'free'];
 
@@ -33,7 +34,9 @@ let planDay = null;                      // from today.json (a day with a preset
 let planDayDate = null;                  // that day's date: today's, or one loaded from the Plan page
 let planData = null;                     // the whole today.json (Log and Plan pages)
 let planDays = {};                       // every day in today.json (the 2k countdown)
-let planSource = 'none';                 // 'live' | 'bundled' | 'none'
+let planSource = 'none';                 // 'live' | 'saved' (last copy read) | 'bundled' | 'none'
+let planSha = null;                      // the branch file's sha (TV app only): a save needs it
+let planRev = 0;                         // bumps on every plan load or change (re-render)
 let manual = saved.manual?.date === todayKey() ? saved.manual : null;   // { date, preset, shift, boat }
 let freeBoat = Number.isFinite(saved.freeBoat) ? saved.freeBoat : null;  // PM5-only boat, kept across days
 const hrBounds = saved.hrBounds ?? [...tvLogic.DEFAULT_HR_BOUNDS];
@@ -59,22 +62,109 @@ const target = () => {
 
 const persist = () => store.save({ ...saved, manual, hrBounds, freeBoat, pm5Splits: tracker.knownSplits, lastPreset: target().preset });
 
+// The plan lives on the workout-logs branch as plan/today.json (Kyle, Dec 4
+// 2026), so Claude (from chat) and the TV remote (Plan page, planedit.js)
+// change it without a new build. Read once at launch: inside the TV app
+// through the Contents API (PlanStore.kt, no CDN cache, and the sha a save
+// needs); in a browser from raw.githubusercontent.com. Offline, the last
+// copy this TV read (localStorage), else the copy bundled with the build.
+const planBridge = {
+    waiting: { fetch: null, save: null },
+    call(kind, start, ms = 12000) {
+        return new Promise(resolve => {
+            const done = r => { clearTimeout(timer); this.waiting[kind] = null; resolve(r); };
+            const timer = setTimeout(() => done({ ok: false, msg: 'timed out' }), ms);
+            this.waiting[kind] = done;
+            try { start(); } catch (e) { done({ ok: false, msg: String(e?.message ?? e) }); }
+        });
+    },
+    fetch() { return this.call('fetch', () => window.PM5Android.planFetch()); },
+    save(json, sha, message) { return this.call('save', () => window.PM5Android.planSave(json, sha, message), 20000); },
+};
+window.ergtvPlanFetched = (ok, text, sha, msg) => planBridge.waiting.fetch?.({ ok, text, sha, msg });
+window.ergtvPlanSaved = (ok, sha, conflict, msg) => planBridge.waiting.save?.({ ok, sha, conflict, msg });
+const canEditPlan = () => !!(window.PM5Android?.planSave && planSha);
+
+function setPlan(plan, source) {
+    planData = plan;
+    planDays = plan.days ?? {};
+    planSource = source;
+    planRev++;
+    if (!planDayDate || planDayDate === todayKey()) {
+        const day = plan.days?.[todayKey()];
+        planDay = day?.preset ? day : null;
+        planDayDate = planDay ? todayKey() : null;
+    }
+    queueRender();
+}
+
+async function fetchLivePlan() {
+    if (window.PM5Android?.planFetch) {
+        const r = await planBridge.fetch();
+        if (r.ok) {
+            try { const plan = JSON.parse(r.text); if (planEdit.valid(plan)) return { plan, sha: r.sha }; } catch { /* bad file */ }
+            slog('plan: branch file is not valid JSON');
+        } else slog(`plan fetch: ${r.msg}`);
+    }
+    try {
+        const res = await fetch(`${PLAN_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) { const plan = await res.json(); if (planEdit.valid(plan)) return { plan, sha: null }; }
+    } catch { /* offline */ }
+    return null;
+}
+
 async function loadPlan() {
-    const urls = NATIVE || location.hostname.endsWith('github.io') ? [`${PLAN_URL}?t=${Date.now()}`, 'today.json'] : ['today.json'];
-    for (const url of urls) {
-        try {
-            const res = await fetch(url, { cache: 'no-store' });
-            if (!res.ok) continue;
-            const plan = await res.json();
-            const day = plan.days?.[todayKey()];
-            planDay = day?.preset ? day : null;
-            planDayDate = planDay ? todayKey() : null;
-            planDays = plan.days ?? {};
-            planData = plan;
-            planSource = url.startsWith('http') ? 'live' : 'bundled';
-            queueRender();
-            return;
-        } catch { /* offline: try the bundled copy */ }
+    const live = await fetchLivePlan();
+    if (live) {
+        planSha = live.sha;
+        try { localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(live.plan)); } catch { /* ignore */ }
+        setPlan(live.plan, 'live');
+        return;
+    }
+    try {
+        const cached = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || 'null');
+        if (planEdit.valid(cached)) { setPlan(cached, 'saved'); return; }
+    } catch { /* ignore */ }
+    try {
+        const res = await fetch('today.json', { cache: 'no-store' });
+        if (res.ok) setPlan(await res.json(), 'bundled');
+    } catch { /* nothing */ }
+}
+
+// A change from the Plan page's menu: apply it to the newest copy and save it
+// with the sha we read. If the plan changed on GitHub meanwhile (Claude
+// edited it), re-read and apply the same change to that copy once.
+let planSaving = false;
+async function changePlan(action, date) {
+    if (!canEditPlan()) {
+        toast(window.PM5Android?.planSave ? 'Plan changes need the live plan (offline?)' : 'Plan changes work in the TV app');
+        return;
+    }
+    if (planSaving) return;
+    planSaving = true;
+    try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const r = planEdit.apply(planData, action, date, { today: todayKey() });
+            if (!r.ok) { toast(r.why); return; }
+            toast('Saving the plan…');
+            slog(`plan ${action} ${date ?? ''} save try ${attempt + 1}`);
+            const s = await planBridge.save(JSON.stringify(r.plan, null, 2) + '\n', planSha, `Plan: ${r.summary} (Erg TV)`);
+            if (s.ok) {
+                planSha = s.sha;
+                try { localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(r.plan)); } catch { /* ignore */ }
+                setPlan(r.plan, 'live');
+                toast(r.summary);
+                return;
+            }
+            if (!s.conflict || attempt > 0) { toast(`Plan not changed: ${s.msg}`); return; }
+            const live = await fetchLivePlan();
+            if (!live?.sha) { toast('Plan not changed: could not re-read it'); return; }
+            planSha = live.sha;
+            setPlan(live.plan, 'live');
+        }
+    } finally {
+        planSaving = false;
+        queueRender();
     }
 }
 
@@ -969,7 +1059,7 @@ function drawHrChart(c) {
 
 // ---------- Log and Plan pages (logplan.js; tv-display/design/log-plan/) ----------
 const lg = { type: 'all', view: 'list', idx: 0, top: 0 };
-const pl = { view: 'home', idx: 0 };
+const pl = { view: 'home', idx: 0, menu: null };   // menu: { date, idx } while the change menu is open
 const LG_ROWS = 7;
 let lpFiles = { at: 0, files: [] };
 const NS = 'http://www.w3.org/2000/svg';
@@ -1009,7 +1099,7 @@ function renderLog() {
     const rows = lgRows();
     lg.idx = Math.max(0, Math.min(lg.idx, rows.length - 1));
     if (lg.view === 'detail' && !rows.length) lg.view = 'list';
-    const key = JSON.stringify([lg, planData?.updated, lpFiles.at, !!planData]);
+    const key = JSON.stringify([lg, planRev, lpFiles.at, !!planData]);
     if (page.dataset.key === key) return;
     page.dataset.key = key;
     page.dataset.view = lg.view;
@@ -1243,7 +1333,7 @@ function renderPlan() {
     const page = $('#page-plan');
     const items = plItems();
     pl.idx = Math.max(0, Math.min(pl.idx, items.length - 1));
-    const key = JSON.stringify([pl, planData?.updated, !!planData, todayKey(), items[0]?.date]);
+    const key = JSON.stringify([pl, planRev, planSaving, !!planData, todayKey(), items[0]?.date]);
     if (page.dataset.key === key) return;
     page.dataset.key = key;
     page.dataset.view = pl.view;
@@ -1260,6 +1350,7 @@ function renderPlan() {
             htmlEl('div', { class: 'lab' }, htmlEl('b', {}, `${p.wd.slice(0, 2)} ${p.d}`), htmlEl('i', {}, d.today ? 'today' : d.short ?? '')));
     }));
 
+    renderPlanMenu();
     if (pl.view === 'targets') { renderTargets(); return; }
 
     const day = items[pl.idx];
@@ -1369,6 +1460,23 @@ function renderTargets() {
     lad.replaceChildren(...kids);
 }
 
+// ← on a plan day opens the change menu (planedit.js): skip, swap, push, undo.
+// Unavailable actions stay listed, greyed, with the reason.
+function renderPlanMenu() {
+    const box = $('#pl-menu');
+    const m = pl.menu;
+    box.hidden = !m;
+    if (!m) return;
+    const day = planData?.days?.[m.date];
+    setText($('#pl-menu-day'), `${logPlan.dayLabel(m.date)} · ${day?.title ?? 'Rest'}`);
+    const list = planEdit.menu(planData, m.date, todayKey());
+    $('#pl-menu-list').replaceChildren(...list.map((it, i) => htmlEl('div', { class: `pl-mi${i === m.idx ? ' sel' : ''}${it.why ? ' off' : ''}` },
+        htmlEl('div', { class: 'tt' }, it.label),
+        htmlEl('div', { class: 'ss' }, it.why ?? (it.id === 'undo' ? planEdit.lastUndoable(planData)?.summary ?? '' : '')))));
+    setText($('#pl-menu-foot'), planSaving ? 'Saving…' : canEditPlan() ? 'OK changes the plan for good (Undo is here too) · ← or Back closes'
+        : 'Read-only here: changes need the TV app with the live plan');
+}
+
 // Load a plan day into Setup (its target, boat and notes), today or ahead.
 function loadPlanDay(day) {
     if (!day?.preset) { toast(day?.kind === 'lift' ? 'Lift day: nothing to row' : 'Rest day: nothing to load'); return; }
@@ -1384,6 +1492,25 @@ function loadPlanDay(day) {
 
 function onPlanKey(e) {
     const items = plItems();
+    if (pl.menu) {
+        const n = planEdit.menu(planData, pl.menu.date, todayKey());
+        switch (e.key) {
+            case 'ArrowUp': pl.menu = { ...pl.menu, idx: Math.max(0, pl.menu.idx - 1) }; break;
+            case 'ArrowDown': pl.menu = { ...pl.menu, idx: Math.min(n.length - 1, pl.menu.idx + 1) }; break;
+            case 'ArrowLeft': case 'ArrowRight': pl.menu = null; break;
+            case 'Enter': {
+                const it = n[pl.menu.idx];
+                if (it.why) { toast(it.why); break; }
+                const date = pl.menu.date;
+                pl.menu = null;
+                changePlan(it.id, date);
+                break;
+            }
+            default: return;
+        }
+        slog(`plan menu ${e.key} -> ${pl.menu ? pl.menu.idx : 'closed'}`);
+        queueRender(); e.preventDefault(); return;
+    }
     if (pl.view === 'targets') {
         if (e.key === 'ArrowLeft' || e.key === 'Enter') pl.view = 'home';
         else return;
@@ -1392,6 +1519,7 @@ function onPlanKey(e) {
             case 'ArrowUp': pl.idx = Math.max(0, pl.idx - 1); break;
             case 'ArrowDown': pl.idx = Math.min(items.length - 1, pl.idx + 1); break;
             case 'ArrowRight': pl.view = 'targets'; break;
+            case 'ArrowLeft': if (items[pl.idx]) pl.menu = { date: items[pl.idx].date, idx: 0 }; break;
             case 'Enter': loadPlanDay(items[pl.idx]); break;
             default: return;
         }
@@ -1533,6 +1661,8 @@ const arrowsLocked = (key) => {
 // Remote Back (Android: MainActivity asks here first; desktop: Esc).
 // Returns true when the page used it, false when the app should close.
 window.ergtvBack = () => {
+    // Back closes the plan change menu first.
+    if (nav.page === 'plan' && nav.focus === 'screen' && pl.menu) { pl.menu = null; queueRender(); return true; }
     const r = navLogic.key(nav, 'Back', { phase: phaseNow(), now: Date.now() });
     nav = r.nav;
     slog(`nav back -> focus=${nav.focus} page=${nav.page}${r.action ? ` ${r.action}` : ''}`);
