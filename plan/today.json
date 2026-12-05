@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-09-21",
   "test": "2026-12-12",
@@ -679,6 +679,32 @@
       ],
       "rates": "20 / 19 / 19 / 19 / 19 / 19 / 20 / 21 / 21 / 21",
       "file": "2026-12-04-1257-zone2-1x2400s.json"
+    },
+    {
+      "date": "2026-12-05",
+      "type": "max",
+      "title": "Max · 4×500m",
+      "workout": "4×500m",
+      "detail": "1:00r · broken 2k 7:01.3",
+      "avg": 105.3,
+      "verdict": "on target",
+      "tone": "good",
+      "note": "1.7s faster than the same 4×500m on Oct 21 (7:03.0) at the same RPE 8, and level with Nov 10's 7:01.2 that was RPE 9. Even on the 1:46 boat, then a controlled descend. Not a miss, so the Nov 10 miss is cleared.",
+      "rpe": 8,
+      "hr": 153,
+      "hrRange": [
+        139,
+        170
+      ],
+      "splits": [
+        105.9,
+        106.0,
+        105.0,
+        104.4
+      ],
+      "rates": "28 / 28 / 28 / 29",
+      "spread": 1.6,
+      "file": "2026-12-05-1302-max-4x500m.json"
     }
   ],
   "targets": {
@@ -686,8 +712,8 @@
       "label": "Max · race pace",
       "pace": 106.0,
       "beats": 0,
-      "misses": 1,
-      "note": "Nov 10 was a miss on RPE 9. One more → 1:47."
+      "misses": 0,
+      "note": "Dec 5 on target at 1:45.3, RPE 8. Miss count cleared. A beat needs 1:45.0."
     },
     "threshold": {
       "label": "Threshold",
@@ -805,7 +831,7 @@
   },
   "trendNotes": {
     "threshold": "Since the rules started, every threshold day has landed between 1:54.4 and 1:55.2. Steady, and 2 to 3s/500m off 2020 you.",
-    "max": "Every scored max day has landed 1:45.3–1:45.7: about 2s/500m off 2020 you. The limiter is holding it, not the speed.",
+    "max": "Every scored max day has landed 1:45.3–1:45.7, and Dec 5 matched the best (1:45.3) at RPE 8 instead of 9. About 2s/500m off 2020 you.",
     "zone2": "Zone 2 isn't scored, so watch heart rate. Nov 29 held 132 at 2:12.8; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, worse day.",
     "test": "No 2k test in this block yet. Dec 12 is the first."
   },
@@ -814,6 +840,11 @@
       "at": "2026-12-04T21:06:00Z",
       "by": "claude",
       "summary": "Plan moved here from master tv/today.json (PR #37), with the Dec 4 Zone 2 log from PR #36"
+    },
+    {
+      "at": "2026-12-05T19:30:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 5 max (1:45.3, on target, RPE 8); max miss count back to 0"
     }
   ],
   "updatedBy": "claude"
