@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-09-21",
   "test": "2026-12-12",
@@ -167,14 +167,18 @@
     "2026-12-07": {
       "kind": "rest",
       "preset": "zone2",
-      "title": "Rest",
-      "sub": "or 20 min easy",
+      "title": "Arms",
+      "sub": "upper body only · no erg",
       "short": "rest",
-      "label": "Rest, or 20 min easy",
+      "label": "Arms, upper body only",
       "fast": 128,
       "slow": 135,
       "rateLo": 18,
-      "rateHi": 20
+      "rateHi": 20,
+      "notes": [
+        "Nothing to failure: keep grip and back fresh for Tuesday",
+        "No legs or heavy hinging"
+      ]
     },
     "2026-12-08": {
       "kind": "row",
@@ -705,6 +709,39 @@
       "rates": "28 / 28 / 28 / 29",
       "spread": 1.6,
       "file": "2026-12-05-1302-max-4x500m.json"
+    },
+    {
+      "date": "2026-12-06",
+      "type": "zone2",
+      "title": "Zone 2 · 45:00",
+      "workout": "45:00",
+      "detail": "10,039m",
+      "avg": 134.4,
+      "verdict": "in band",
+      "tone": "good",
+      "note": "HR never left the band: avg 129, max 138, 96% of strokes in 125–138 after warm-up. About 8 bpm below Dec 4 at the same pace, so that dip is gone.",
+      "rpe": 4,
+      "hr": 129,
+      "hrRange": [
+        109,
+        138
+      ],
+      "splits": [
+        134.6,
+        134.5,
+        134.8,
+        134.3,
+        134.8,
+        134.6,
+        134.5,
+        134.3,
+        134.3,
+        134.5,
+        134.3,
+        130.9
+      ],
+      "rates": "19 / 18 / 18 / 18 / 19 / 19 / 19 / 18 / 18 / 19 / 19 / 20",
+      "file": "2026-12-06-1049-zone2-1x2700s.json"
     }
   ],
   "targets": {
@@ -832,7 +869,7 @@
   "trendNotes": {
     "threshold": "Since the rules started, every threshold day has landed between 1:54.4 and 1:55.2. Steady, and 2 to 3s/500m off 2020 you.",
     "max": "Every scored max day has landed 1:45.3–1:45.7, and Dec 5 matched the best (1:45.3) at RPE 8 instead of 9. About 2s/500m off 2020 you.",
-    "zone2": "Zone 2 isn't scored, so watch heart rate. Nov 29 held 132 at 2:12.8; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, worse day.",
+    "zone2": "Zone 2 isn't scored, so watch heart rate. Dec 6 held 129 avg at 2:14.4 for 45 min; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, better day.",
     "test": "No 2k test in this block yet. Dec 12 is the first."
   },
   "changes": [
@@ -845,6 +882,11 @@
       "at": "2026-12-05T19:30:00Z",
       "by": "claude",
       "summary": "Logged Dec 5 max (1:45.3, on target, RPE 8); max miss count back to 0"
+    },
+    {
+      "at": "2026-12-06T17:50:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 6 long Zone 2 (2:14.4, HR avg 129, in band)"
     }
   ],
   "updatedBy": "claude"
