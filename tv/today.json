@@ -704,6 +704,13 @@
    "note": "Never scored · pace follows the boat",
    "note2": "Re-set after Dec 12 from test max HR + resting HR."
   },
+  "zone5": {
+   "label": "Zone 5 · heart rate",
+   "lo": 166,
+   "hi": 175,
+   "note": "Provisional · shaded on threshold, max and test HR charts",
+   "note2": "Re-set after Dec 12 from test max HR + resting HR."
+  },
   "rule": "The thermostat: two beats in a row at RPE ≤8 → 1s faster · two misses → 1s easier"
  },
  "race": {

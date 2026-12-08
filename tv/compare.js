@@ -139,6 +139,24 @@ const compareLogic = {
         return (today < last) === lowerBetter ? 'better' : 'worse';
     },
 
+    // Provisional Zone 5 until the Dec 12 test: from 166 (the live HR tile's
+    // Zone 5, tvLogic.DEFAULT_HR_BOUNDS) to 175, an estimated max (peaks so
+    // far 170–171). Override with targets.zone5 { lo, hi } in today.json.
+    ZONE5: [166, 175],
+
+    // Which HR bands a chart shades for a session type. Zone 2 days get
+    // Zone 2, hard days (threshold, max, test) get Zone 5, and Just row (or
+    // no plan) gets both. zone2: [lo, hi]; zone5: { lo, hi } from today.json.
+    hrBands(preset, { zone2 = [125, 138], zone5 } = {}) {
+        const z2 = { key: 'zone2', name: 'Zone 2', lo: zone2[0], hi: zone2[1] };
+        const z5 = { key: 'zone5', name: 'Zone 5',
+            lo: Number.isFinite(zone5?.lo) ? zone5.lo : compareLogic.ZONE5[0],
+            hi: Number.isFinite(zone5?.hi) ? zone5.hi : compareLogic.ZONE5[1] };
+        if (preset === 'zone2') return [z2];
+        if (['threshold', 'max', 'test'].includes(preset)) return [z5];
+        return [z2, z5];
+    },
+
     // The rows of the card. zone: [lo, hi] HR band for Zone 2 minutes.
     rows(today, last, zone) {
         const z2 = today?.plan?.preset === 'zone2';

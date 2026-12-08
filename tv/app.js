@@ -863,8 +863,9 @@ function compareData(v) {
     const last = compareLogic.pickLast(today, files);
     const zone = [hrBounds[0], hrBounds[1] - 1];
     const rows = compareLogic.rows(today, last, zone);
+    const bands = compareLogic.hrBands(today?.plan?.preset, { zone2: zone, zone5: hrZone5() });
     const data = {
-        today, last, rows, zone, verdict: last ? compareLogic.verdict(rows) : null,
+        today, last, rows, zone, bands, verdict: last ? compareLogic.verdict(rows) : null,
         test: compareLogic.nextTest(planDays, todayKey()), proj: compareLogic.projected2k(files),
     };
     slog(`compare: ${files.length} files on TV, last=${last?.startedAt ?? 'none'} verdict=${data.verdict?.word ?? '-'}`);
@@ -980,7 +981,7 @@ function renderCompare(v) {
     $('#cmp-verdict').dataset.tone = vd?.tone ?? 'same';
     setText($('#cmp-word'), vd?.word ?? (c.last ? 'Logged' : 'First one'));
     setText($('#cmp-line'), vd?.line ?? (c.last ? '' : 'Next time this kind of row gets compared with today.'));
-    setText($('#cmp-chart-h'), c.last ? `Heart rate · today vs ${fmtDate(c.last.startedAt)}` : 'Heart rate · today');
+    setText($('#cmp-chart-h'), (c.last ? `Heart rate · today vs ${fmtDate(c.last.startedAt)}` : 'Heart rate · today') + bandNames(c.bands ?? []));
     drawHrChart(c);
     $('#cmp-test').hidden = !c.test;
     if (c.test) {
@@ -1023,7 +1024,28 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
     return out;
 }
 
-// HR over the workout: today solid, last time dashed, Zone 2 band shaded.
+// Shaded HR bands (compareLogic.hrBands): Zone 2 green, Zone 5 amber,
+// edges labelled on the right; bandNames() names them for the heading.
+// targets.zone5 from today.json, else the live tile's Zone 5 floor.
+const hrZone5 = () => planData?.targets?.zone5 ?? { lo: hrBounds[3], hi: compareLogic.ZONE5[1] };
+const BAND_COLORS = { zone2: ['rgba(61,220,151,.13)', '#3ddc97'], zone5: ['rgba(255,170,51,.24)', '#ffb547'] };
+function hrBandEls(bands, { x0, x1, y, el, fs, gap = 4 }) {
+    const out = [];
+    for (const b of bands) {
+        const [fill, ink] = BAND_COLORS[b.key] ?? BAND_COLORS.zone2;
+        out.push(el('rect', { x: x0, y: y(b.hi), width: x1 - x0, height: Math.max(2, y(b.lo) - y(b.hi)), fill }));
+        out.push(el('text', { x: x1 + gap, y: y(b.hi) + fs / 3, fill: ink, style: `fill:${ink}`, 'font-size': fs }, String(b.hi)));
+        out.push(el('text', { x: x1 + gap, y: y(b.lo) + fs / 3, fill: ink, style: `fill:${ink}`, 'font-size': fs }, String(b.lo)));
+    }
+    return out;
+}
+const bandNames = (bands) => bands.length ? ` · ${bands.map(b => b.name).join(' + ')} shaded` : '';
+const bandRange = (bands, pts) => [
+    Math.min(...bands.map(b => b.lo - 8), ...pts.map(p => p.hr)),
+    Math.max(...bands.map(b => b.hi + 6), ...pts.map(p => p.hr)),
+];
+
+// HR over the workout: today solid, last time dashed, the session's HR bands shaded.
 function drawHrChart(c) {
     const svg = $('#cmp-chart');
     const key = c.today.startedAt + (c.last?.startedAt ?? '');
@@ -1041,15 +1063,14 @@ function drawHrChart(c) {
     if (!all.length) { svg.replaceChildren(); return; }
     const W = 480, H = 170, L = 12, R = 40, T = 22, B = 30;
     const maxMin = Math.max(...all.map(p => p.min), (c.today.totals?.time ?? 0) / 60, (c.last?.totals?.time ?? 0) / 60, 1);
-    const lo = Math.min(c.zone[0] - 8, ...all.map(p => p.hr)), hi = Math.max(c.zone[1] + 6, ...all.map(p => p.hr));
+    const bands = c.bands ?? compareLogic.hrBands(c.today?.plan?.preset, { zone2: c.zone });
+    const [lo, hi] = bandRange(bands, all);
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
     const NS = 'http://www.w3.org/2000/svg';
     const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text) e.textContent = text; return e; };
     const line = (pts, attrs) => el('polyline', { points: pts.map(p => `${x(p.min).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' '), fill: 'none', ...attrs });
     svg.replaceChildren(
-        el('rect', { x: L, y: y(c.zone[1]), width: W - L - R, height: y(c.zone[0]) - y(c.zone[1]), fill: 'rgba(61,220,151,.13)' }),
-        el('text', { x: W - R + 4, y: y(c.zone[1]) + 4, fill: '#3ddc97' }, String(c.zone[1])),
-        el('text', { x: W - R + 4, y: y(c.zone[0]) + 4, fill: '#3ddc97' }, String(c.zone[0])),
+        ...hrBandEls(bands, { x0: L, x1: W - R, y, el, fs: 11 }),
         ...(b.length ? [line(b, { stroke: '#8d9bb5', 'stroke-width': 2, 'stroke-dasharray': '6 5' })] : []),
         ...hrLine(today, x, y, el, { fs: 15 }),
         el('text', { x: L, y: H - 4 }, '0'),
@@ -1250,7 +1271,7 @@ function renderTrendSide() {
     setText($('#lg-c3'), last ? `OK opens ${logPlan.shortDate(last.date)} →` : '');
 }
 
-// HR from an Erg TV file, Zone 2 band shaded. False when there is none.
+// HR from an Erg TV file, its session's HR bands shaded. False when there is none.
 function drawLogHr(svg, f, key) {
     const series = f ? compareLogic.hrSeries(f) : [];
     if (!series.length) { svg.replaceChildren(); svg.dataset.key = ''; return false; }
@@ -1259,15 +1280,14 @@ function drawLogHr(svg, f, key) {
     if (svg.dataset.key === k) return true;
     svg.dataset.key = k;
     const z = planData?.targets?.zone2 ?? { lo: hrBounds[0], hi: hrBounds[1] };
+    const bands = compareLogic.hrBands(f.plan?.preset, { zone2: [z.lo, z.hi], zone5: hrZone5() });
     const a = series;
     const maxMin = Math.max(1, ...a.map(p => p.min));
-    const lo = Math.min(z.lo - 8, ...a.map(p => p.hr)), hi = Math.max(z.hi + 6, ...a.map(p => p.hr));
+    const [lo, hi] = bandRange(bands, a);
     const fs = Math.max(14, Math.round(H / 10)), L = fs * 0.6, R = 44, T = fs * 1.4, B = fs * 1.9;
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
     svg.replaceChildren(
-        svgEl('rect', { x: L, y: y(z.hi), width: W - L - R, height: y(z.lo) - y(z.hi), fill: 'rgba(61,220,151,.13)' }),
-        svgEl('text', { x: W - R + 6, y: y(z.hi) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.hi)),
-        svgEl('text', { x: W - R + 6, y: y(z.lo) + fs / 3, fill: '#3ddc97', 'font-size': fs }, String(z.lo)),
+        ...hrBandEls(bands, { x0: L, x1: W - R, y, el: svgEl, fs, gap: 6 }),
         ...hrLine(a, x, y, svgEl, { width: 3, fs }),
         svgEl('text', { x: L, y: H - 4, fill: '#8d9bb5', 'font-size': fs }, '0'),
         svgEl('text', { x: W - R, y: H - 4, fill: '#8d9bb5', 'font-size': fs, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
