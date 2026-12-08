@@ -824,7 +824,7 @@ function renderSetup(t, hasTarget, chunk, diff) {
     setText($('#su-type'), kind);
     setText($('#su-boat-big'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
     setText($('#su-boat-note'), !Number.isFinite(t.boat) ? (t.preset === 'free' ? '↑ sets one at 2:10' : '')
-        : t.boatOnly ? `±${tvLogic.BOAT_BAND}s band` : Math.abs(t.boat - tvLogic.bandMid(t.fast, t.slow)) < 0.05 ? 'middle of the band' : 'inside the band');
+        : t.boatOnly ? `±${tvLogic.BOAT_BAND}s band` : Math.abs(t.boat - tvLogic.bandMid(t.fast, t.slow)) < 0.06 ? 'middle of the band' : 'inside the band');
     const zone = tvLogic.hrZone(state.heartRate, hrBounds);
     setText($('#su-hr-now'), zone ? String(state.heartRate) : '--');
     setText($('#su-hr-note'), zone ? `zone ${zone}` : 'no strap yet');
@@ -1633,15 +1633,19 @@ function changePreset(dir) {
 }
 
 // ↑/↓ move the pace boat (#29). In a plan mode it stays inside the band;
-// in PM5-only mode it is the target and turns off past 3:00.
-function moveBoat(dir) {
+// in PM5-only mode it is the target and turns off past 3:00. A tap is 0.1s;
+// holding the key speeds up to 0.5s steps (tvLogic.boatStepFor).
+const boatHold = { key: null, since: 0, last: 0 };
+function moveBoat(dir, e) {
+    const size = e ? tvLogic.boatStepFor(boatHold, e.key, e.repeat, e.timeStamp || performance.now()) : tvLogic.BOAT_STEP;
+    if (!size) return;
     const t = target();
     if (t.preset === 'free') {
-        freeBoat = tvLogic.stepBoat(freeBoat, dir);
+        freeBoat = tvLogic.stepBoat(freeBoat, dir, null, size);
         toast(Number.isFinite(freeBoat) ? `Boat ${tvLogic.formatPace(freeBoat)}` : 'Boat off');
     } else {
         if (!Number.isFinite(t.fast)) return;
-        const boat = tvLogic.stepBoat(t.boat, dir, { fast: t.fast, slow: t.slow });
+        const boat = tvLogic.stepBoat(t.boat, dir, { fast: t.fast, slow: t.slow }, size);
         manual = { date: todayKey(), preset: manual?.preset ?? null, shift: manual?.shift ?? 0, boat };
         toast(boat === t.boat ? `Boat ${tvLogic.formatPace(boat)} (edge of the band)` : `Boat ${tvLogic.formatPace(boat)}`);
     }
@@ -1726,11 +1730,11 @@ function onSetupKey(e) {
         case 'ArrowRight': changePreset(1); break;
         case 'ArrowUp':
             if (showingWods(target())) { wodBucket = Math.max(0, wodBucket - 1); queueRender(); }
-            else moveBoat(-1);                        // faster
+            else moveBoat(-1, e);                     // faster
             break;
         case 'ArrowDown':
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
-            else moveBoat(1);                         // slower
+            else moveBoat(1, e);                      // slower
             break;
         case 'Enter': toggleHelp(); break;
         case 'f': if (!NATIVE) toggleFullscreen(); break;
@@ -1763,8 +1767,8 @@ function onRaceKey(e) {
             if (phaseNow() === 'setup') changePreset(e.key === 'ArrowRight' ? 1 : -1);
             else toast('Session type is on Setup');
             break;
-        case 'ArrowUp': moveBoat(-1); break;
-        case 'ArrowDown': moveBoat(1); break;
+        case 'ArrowUp': moveBoat(-1, e); break;
+        case 'ArrowDown': moveBoat(1, e); break;
         case 'Enter': toggleHelp(); break;
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;

@@ -101,25 +101,55 @@ test('planMismatch flags a PM5 programme that differs from the plan', () => {
     assert.deepEqual(L.planMismatch(null, { kind: 'distance', size: 500, total: 0 }), []);
 });
 
-test('pace boat sits inside the band and steps 0.5s (#29)', () => {
+test('pace boat sits inside the band and steps 0.1s (#29)', () => {
     assert.equal(L.boatInBand(128, 135, null), 131.5);
+    assert.equal(L.boatInBand(128.5, 135, null), 131.7);  // middle cut to a tenth, as shown
     assert.equal(L.boatInBand(128, 135, 130), 130);
     assert.equal(L.boatInBand(128, 135, 140), 135);
     assert.equal(L.boatInBand(undefined, 135, 130), null);
     const band = { fast: 128, slow: 135 };
-    assert.equal(L.stepBoat(null, -1, band), 131);
-    assert.equal(L.stepBoat(130, 1, band), 130.5);
+    assert.equal(L.stepBoat(null, -1, band), 131.4);
+    assert.equal(L.stepBoat(130, 1, band), 130.1);
+    assert.equal(L.stepBoat(130.1, 1, band), 130.2);
     assert.equal(L.stepBoat(128, -1, band), 128);       // stays at the fast edge
+    assert.equal(L.stepBoat(128.1, -1, band), 128);
+    // coarse (held) steps land on the half-second grid
+    assert.equal(L.stepBoat(130.3, 1, band, 0.5), 130.5);
+    assert.equal(L.stepBoat(130.3, -1, band, 0.5), 130);
+    assert.equal(L.stepBoat(130.5, 1, band, 0.5), 131);
+});
+
+test('pace boat steps never drift off the tenths grid', () => {
+    let b = 130;
+    for (let i = 0; i < 37; i++) b = L.stepBoat(b, 1);
+    assert.equal(b, 133.7);
+    assert.equal(L.formatPace(b), '2:13.7');
+    for (let i = 0; i < 37; i++) b = L.stepBoat(b, -1);
+    assert.equal(b, 130);
 });
 
 test('PM5-only boat starts at 2:10, turns off past 3:00, and makes a ±1s band (#29)', () => {
     assert.equal(L.stepBoat(null, -1), 130);
     assert.equal(L.stepBoat(null, 1), null);
-    assert.equal(L.stepBoat(130, 1), 130.5);
+    assert.equal(L.stepBoat(130, 1), 130.1);
+    assert.equal(L.stepBoat(130, -1), 129.9);
+    assert.equal(L.stepBoat(130.5, 1), 130.6);          // an old 0.5s saved boat still steps cleanly
+    assert.equal(L.stepBoat(179.9, 1), 180);
     assert.equal(L.stepBoat(180, 1), null);
     assert.equal(L.stepBoat(85, -1), 85);
     assert.deepEqual(L.boatBand(130), { fast: 129, slow: 131 });
     assert.equal(L.boatBand(null), null);
+});
+
+test('holding ↑/↓ speeds the boat up to 0.5s steps, rate-limited', () => {
+    const hold = { key: null, since: 0, last: 0 };
+    assert.equal(L.boatStepFor(hold, 'ArrowUp', false, 0), 0.1);       // tap
+    assert.equal(L.boatStepFor(hold, 'ArrowUp', true, 500), 0.1);      // held < 1s: still fine
+    assert.equal(L.boatStepFor(hold, 'ArrowUp', true, 1000), 0.5);     // held 1s: coarse
+    assert.equal(L.boatStepFor(hold, 'ArrowUp', true, 1050), 0);       // too soon: skip
+    assert.equal(L.boatStepFor(hold, 'ArrowUp', true, 1150), 0.5);
+    assert.equal(L.boatStepFor(hold, 'ArrowDown', true, 1200), 0.1);   // other key starts over
+    assert.equal(L.boatStepFor(hold, 'ArrowDown', false, 3000), 0.1);  // new press starts over
 });
 
 test('race strip position and gap text (#29)', () => {
