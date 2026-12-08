@@ -139,6 +139,22 @@ const compareLogic = {
         return (today < last) === lowerBetter ? 'better' : 'worse';
     },
 
+    // Fallback Zone 5 when no zones are passed in: the default baseline's
+    // (max 177, resting 52; see tvLogic.DEFAULT_HR_MAX). The app passes the
+    // live zones from today.json targets.hr.
+    ZONE5: [165, 177],
+
+    // The HR bands a chart shades: Zone 2 and Zone 5 on every session type
+    // (Kyle, Dec 8). preset is kept so a type can drop one again later.
+    // zone2: [lo, hi]; zone5: { lo, hi }.
+    hrBands(preset, { zone2 = [127, 139], zone5 } = {}) {
+        const z2 = { key: 'zone2', name: 'Zone 2', lo: zone2[0], hi: zone2[1] };
+        const z5 = { key: 'zone5', name: 'Zone 5',
+            lo: Number.isFinite(zone5?.lo) ? zone5.lo : compareLogic.ZONE5[0],
+            hi: Number.isFinite(zone5?.hi) ? zone5.hi : compareLogic.ZONE5[1] };
+        return [z2, z5];
+    },
+
     // The rows of the card. zone: [lo, hi] HR band for Zone 2 minutes.
     rows(today, last, zone) {
         const z2 = today?.plan?.preset === 'zone2';

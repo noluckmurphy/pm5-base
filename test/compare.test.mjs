@@ -76,3 +76,10 @@ test('HR high and low per piece, rests and paddling in the rest left out (Dec 2,
     const many = [1, 2, 3, 4].flatMap(k => [0, 1, 2].map(i => ({ min: k * 3 + i, hr: 140 + k * 3 + i, rest: false, piece: k })));
     assert.deepEqual(C.hrMarks(many).map(m => [m.piece, m.hi.hr, m.lo.hr]), [[null, 154, 144]]);
 });
+
+test('HR bands: Zone 2 and Zone 5 on every session type', () => {
+    for (const p of ['zone2', 'threshold', 'max', 'test', 'free', undefined])
+        assert.deepEqual(C.hrBands(p).map(b => b.key), ['zone2', 'zone5']);
+    assert.deepEqual(C.hrBands('max').map(b => [b.lo, b.hi]), [[127, 139], C.ZONE5]);
+    assert.deepEqual(C.hrBands('threshold', { zone2: [124, 137], zone5: { lo: 168, hi: 182 } }).map(b => [b.lo, b.hi]), [[124, 137], [168, 182]]);
+});

@@ -53,7 +53,7 @@
    },
    "cooldown": {
     "min": 8,
-    "text": "Easy, HR under 125"
+    "text": "Easy, HR under 127"
    },
    "notes": [
     "First real work since Nov 14. It's a check, not a test.",
@@ -76,7 +76,7 @@
    "kind": "row",
    "preset": "zone2",
    "title": "Zone 2 · 40′",
-   "sub": "HR 125–138 · r18–20",
+   "sub": "HR 127–139 · r18–20",
    "short": "Z2",
    "label": "Zone 2, 40 min (optional, swapped with Thu)",
    "fast": 128,
@@ -89,7 +89,7 @@
     "text": "Very easy, let HR settle"
    },
    "main": {
-    "text": "30–40′ at 2:08–2:15, HR 125–138. Talk in full sentences"
+    "text": "30–40′ at 2:08–2:15, HR 127–139. Talk in full sentences"
    },
    "cooldown": {
     "min": 3,
@@ -97,7 +97,7 @@
    },
    "notes": [
     "Don't try to beat the last Zone 2 row. It isn't a race.",
-    "If HR passes 138, ease the pace, not the rate."
+    "If HR passes 139, ease the pace, not the rate."
    ]
   },
   "2026-12-05": {
@@ -129,7 +129,7 @@
    },
    "cooldown": {
     "min": 8,
-    "text": "Easy, HR under 125"
+    "text": "Easy, HR under 127"
    },
    "notes": [
     "Scored: 1:45.0 or faster at RPE 8 or less, spread 2s or less, is a beat.",
@@ -141,7 +141,7 @@
    "kind": "row",
    "preset": "zone2",
    "title": "Long Zone 2 · 40–50′",
-   "sub": "HR under 138",
+   "sub": "HR under 140",
    "short": "long Z2",
    "label": "Long Zone 2, 40–50 min",
    "fast": 128,
@@ -154,7 +154,7 @@
     "text": "Very easy, let HR settle"
    },
    "main": {
-    "text": "40–50′ at 2:08–2:15, HR under 138"
+    "text": "40–50′ at 2:08–2:15, HR under 140"
    },
    "cooldown": {
     "min": 3,
@@ -205,7 +205,7 @@
    },
    "cooldown": {
     "min": 8,
-    "text": "Easy, HR under 125"
+    "text": "Easy, HR under 127"
    },
    "notes": [
     "Sets the race opening: 1:47 at RPE 7 or less, 1:48 at RPE 8 or more.",
@@ -697,12 +697,18 @@
    "misses": 0,
    "note": "Raised Nov 5 by rule. Nov 14 on target."
   },
+  "hr": {
+   "max": 177,
+   "rest": 52,
+   "note": "Max 177 = 2020/21 Logbook peak ~182, less ~1 bpm a year. Resting 52 = Apple Watch 6-month average. Zones by heart-rate reserve.",
+   "note2": "Re-set after Dec 12 from the test's max HR."
+  },
   "zone2": {
    "label": "Zone 2 · heart rate",
-   "lo": 125,
-   "hi": 138,
+   "lo": 127,
+   "hi": 139,
    "note": "Never scored · pace follows the boat",
-   "note2": "Re-set after Dec 12 from test max HR + resting HR."
+   "note2": "Set from targets.hr (max 177, resting 52). Re-set after Dec 12."
   },
   "rule": "The thermostat: two beats in a row at RPE ≤8 → 1s faster · two misses → 1s easier"
  },
