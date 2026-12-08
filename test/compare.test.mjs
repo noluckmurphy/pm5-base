@@ -77,14 +77,9 @@ test('HR high and low per piece, rests and paddling in the rest left out (Dec 2,
     assert.deepEqual(C.hrMarks(many).map(m => [m.piece, m.hi.hr, m.lo.hr]), [[null, 154, 144]]);
 });
 
-test('HR bands: Zone 2 days, hard days get Zone 5, Just row gets both', () => {
-    const keys = (p, o) => C.hrBands(p, o).map(b => b.key);
-    assert.deepEqual(keys('zone2'), ['zone2']);
-    for (const p of ['threshold', 'max', 'test']) assert.deepEqual(keys(p), ['zone5']);
-    assert.deepEqual(keys('free'), ['zone2', 'zone5']);
-    assert.deepEqual(keys(undefined), ['zone2', 'zone5']);
-    // provisional Zone 5, overridden by today.json targets.zone5
-    assert.deepEqual(C.hrBands('max').map(b => [b.lo, b.hi]), [C.ZONE5]);
-    assert.deepEqual(C.hrBands('threshold', { zone5: { lo: 168, hi: 182 } }).map(b => [b.lo, b.hi]), [[168, 182]]);
-    assert.deepEqual(C.hrBands('zone2', { zone2: [124, 137] }).map(b => [b.lo, b.hi]), [[124, 137]]);
+test('HR bands: Zone 2 and Zone 5 on every session type', () => {
+    for (const p of ['zone2', 'threshold', 'max', 'test', 'free', undefined])
+        assert.deepEqual(C.hrBands(p).map(b => b.key), ['zone2', 'zone5']);
+    assert.deepEqual(C.hrBands('max').map(b => [b.lo, b.hi]), [[127, 139], C.ZONE5]);
+    assert.deepEqual(C.hrBands('threshold', { zone2: [124, 137], zone5: { lo: 168, hi: 182 } }).map(b => [b.lo, b.hi]), [[124, 137], [168, 182]]);
 });

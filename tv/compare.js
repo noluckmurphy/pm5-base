@@ -144,16 +144,14 @@ const compareLogic = {
     // live zones from today.json targets.hr.
     ZONE5: [165, 177],
 
-    // Which HR bands a chart shades for a session type. Zone 2 days get
-    // Zone 2, hard days (threshold, max, test) get Zone 5, and Just row (or
-    // no plan) gets both. zone2: [lo, hi]; zone5: { lo, hi }.
+    // The HR bands a chart shades: Zone 2 and Zone 5 on every session type
+    // (Kyle, Dec 8). preset is kept so a type can drop one again later.
+    // zone2: [lo, hi]; zone5: { lo, hi }.
     hrBands(preset, { zone2 = [127, 139], zone5 } = {}) {
         const z2 = { key: 'zone2', name: 'Zone 2', lo: zone2[0], hi: zone2[1] };
         const z5 = { key: 'zone5', name: 'Zone 5',
             lo: Number.isFinite(zone5?.lo) ? zone5.lo : compareLogic.ZONE5[0],
             hi: Number.isFinite(zone5?.hi) ? zone5.hi : compareLogic.ZONE5[1] };
-        if (preset === 'zone2') return [z2];
-        if (['threshold', 'max', 'test'].includes(preset)) return [z5];
         return [z2, z5];
     },
 
