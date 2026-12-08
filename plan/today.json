@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-06",
+  "updated": "2026-12-08",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-09-21",
   "test": "2026-12-12",
@@ -271,18 +271,18 @@
       "kind": "row",
       "preset": "test",
       "title": "2k test",
-      "sub": "open 1:47 or 1:48 · 30+ for the last 300",
+      "sub": "open 1:47 · 30+ for the last 300",
       "short": "TEST",
       "test": true,
-      "label": "2k test, open 1:47–1:48 (set Dec 8)",
+      "label": "2k test, open 1:47",
       "piece": {
         "kind": "distance",
         "total": 2000,
         "reps": 1
       },
-      "fast": 107.0,
-      "slow": 108.0,
-      "pace": 107.5,
+      "fast": 106.5,
+      "slow": 107.5,
+      "pace": 107.0,
       "rateLo": 28,
       "rateHi": 29,
       "warmup": {
@@ -742,6 +742,30 @@
       ],
       "rates": "19 / 18 / 18 / 18 / 19 / 19 / 19 / 18 / 18 / 19 / 19 / 20",
       "file": "2026-12-06-1049-zone2-1x2700s.json"
+    },
+    {
+      "date": "2026-12-08",
+      "type": "threshold",
+      "title": "Threshold · 2×2000m",
+      "workout": "2×2000m",
+      "detail": "5:00r · 15:17.0",
+      "avg": 114.6,
+      "verdict": "on target",
+      "tone": "good",
+      "note": "7:39.6 then 7:37.4, both faster than Nov 14 at the same RPE 7. 0.1s short of a beat. RPE 7 sets the test opening at 1:47.",
+      "rpe": 7,
+      "hr": 158,
+      "hrRange": [
+        154,
+        170
+      ],
+      "splits": [
+        114.9,
+        114.3
+      ],
+      "rates": "25 / 25",
+      "spread": 0.6,
+      "file": "2026-12-08-1538-threshold-2x2000m.json"
     }
   ],
   "targets": {
@@ -758,7 +782,7 @@
       "slow": 116.5,
       "beats": 0,
       "misses": 0,
-      "note": "Raised Nov 5 by rule. Nov 14 on target."
+      "note": "Dec 8 on target at 1:54.6, RPE 7. A beat needs 1:54.5."
     },
     "zone2": {
       "label": "Zone 2 · heart rate",
@@ -867,7 +891,7 @@
     }
   },
   "trendNotes": {
-    "threshold": "Since the rules started, every threshold day has landed between 1:54.4 and 1:55.2. Steady, and 2 to 3s/500m off 2020 you.",
+    "threshold": "Every threshold day since the rules started has landed 1:54.4–1:55.2, and Dec 8's 1:54.6 was the fastest 2×2000m yet at RPE 7.",
     "max": "Every scored max day has landed 1:45.3–1:45.7, and Dec 5 matched the best (1:45.3) at RPE 8 instead of 9. About 2s/500m off 2020 you.",
     "zone2": "Zone 2 isn't scored, so watch heart rate. Dec 6 held 129 avg at 2:14.4 for 45 min; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, better day.",
     "test": "No 2k test in this block yet. Dec 12 is the first."
@@ -887,6 +911,11 @@
       "at": "2026-12-06T17:50:00Z",
       "by": "claude",
       "summary": "Logged Dec 6 long Zone 2 (2:14.4, HR avg 129, in band)"
+    },
+    {
+      "at": "2026-12-08T22:10:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 8 threshold (1:54.6, on target, RPE 7); test opening set to 1:47"
     }
   ],
   "updatedBy": "claude"
