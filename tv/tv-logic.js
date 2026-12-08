@@ -128,36 +128,69 @@ const tvLogic = {
     // ---------- the TV's own pace boat (#29) ----------
     // The PM5 doesn't send its pace boat setting over Bluetooth, so the TV
     // keeps its own. In a plan mode the boat sits inside the band (middle by
-    // default, nudged 0.5s with the remote) and the band still colours the
+    // default, nudged with the remote) and the band still colours the
     // splits. In PM5-only mode the boat is the target: off until set, then a
     // band of BOAT_BAND either side of it.
-    BOAT_STEP: 0.5,
+    // A tap moves it BOAT_STEP (0.1s, the PM5's own pace resolution, so it can
+    // match the PM5's pace boat exactly). Holding ↑/↓ past BOAT_HOLD_MS
+    // switches to BOAT_COARSE steps on the half-second grid, at most one every
+    // BOAT_COARSE_MS, so big moves stay quick (see boatStepFor).
+    BOAT_STEP: 0.1,
+    BOAT_COARSE: 0.5,
+    BOAT_HOLD_MS: 1000,
+    BOAT_COARSE_MS: 150,
     BOAT_BAND: 1,
     BOAT_START: 130,              // first PM5-only boat: 2:10.0
     BOAT_MIN: 85, BOAT_MAX: 180,  // 1:25.0 to 3:00.0; stepping past 3:00 turns a PM5-only boat off
 
     // Boat pace (sec/500m) for a band, or null. `boat` is the set value
-    // (null = middle of the band); it's kept inside the band.
+    // (null = middle of the band); it's kept inside the band. The default
+    // middle is cut to a tenth, the way formatPace shows it, so the first
+    // 0.1s step always changes the number on screen.
     boatInBand(fast, slow, boat) {
         if (!Number.isFinite(fast) || !Number.isFinite(slow)) return null;
         const [lo, hi] = fast <= slow ? [fast, slow] : [slow, fast];
-        if (!Number.isFinite(boat)) return (lo + hi) / 2;
+        if (!Number.isFinite(boat)) return Math.floor((lo + hi) / 2 * 10 + 1e-6) / 10;
         return Math.min(hi, Math.max(lo, boat));
     },
 
+    // Next multiple of `size` strictly past `v` in direction `dir`, to a tenth.
+    // 131.75 → 131.8 / 131.7 with size 0.1; 130.3 → 130.5 / 130 with size 0.5.
+    nextOnGrid(v, dir, size) {
+        const q = v / size;
+        const n = dir > 0 ? Math.floor(q + 1e-6) + 1 : Math.ceil(q - 1e-6) - 1;
+        return Math.round(n * size * 10) / 10;
+    },
+
     // Next boat value after one remote step (dir -1 = faster, +1 = slower).
-    // With a band the boat stays inside it; without one (PM5-only) it starts
-    // at BOAT_START and turns off (null) past BOAT_MAX.
-    stepBoat(boat, dir, band = null) {
-        const step = tvLogic.BOAT_STEP * Math.sign(dir);
+    // `size` is BOAT_STEP for a tap or BOAT_COARSE while held. With a band the
+    // boat stays inside it; without one (PM5-only) it starts at BOAT_START and
+    // turns off (null) past BOAT_MAX.
+    stepBoat(boat, dir, band = null, size = tvLogic.BOAT_STEP) {
+        const d = Math.sign(dir);
         if (band) {
             const cur = tvLogic.boatInBand(band.fast, band.slow, boat);
-            return cur === null ? null : tvLogic.boatInBand(band.fast, band.slow, Math.round((cur + step) * 2) / 2);
+            return cur === null ? null : tvLogic.boatInBand(band.fast, band.slow, tvLogic.nextOnGrid(cur, d, size));
         }
         if (!Number.isFinite(boat)) return dir < 0 ? tvLogic.BOAT_START : null;
-        const next = Math.round((boat + step) * 2) / 2;
+        const next = tvLogic.nextOnGrid(boat, d, size);
         if (next > tvLogic.BOAT_MAX) return null;
         return Math.max(tvLogic.BOAT_MIN, next);
+    },
+
+    // Remote hold → step size. `hold` is { key, since, last } kept by the
+    // caller across keydowns; pass the keydown's key, its `repeat` flag and
+    // the time. Returns the step to take, or 0 to skip this repeat (coarse
+    // steps are rate-limited so the boat doesn't fly past the target).
+    boatStepFor(hold, key, repeat, now) {
+        if (!repeat || hold.key !== key) {
+            hold.key = key; hold.since = now; hold.last = now;
+            return tvLogic.BOAT_STEP;
+        }
+        if (now - hold.since < tvLogic.BOAT_HOLD_MS) { hold.last = now; return tvLogic.BOAT_STEP; }
+        if (now - hold.last < tvLogic.BOAT_COARSE_MS) return 0;
+        hold.last = now;
+        return tvLogic.BOAT_COARSE;
     },
 
     // Band around a PM5-only boat.
