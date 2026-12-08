@@ -130,3 +130,12 @@ test('race strip position and gap text (#29)', () => {
     assert.equal(L.boatGapText(-3, 130), '−3m vs 2:10.0 boat');
     assert.equal(L.boatGapText(0.2, 130), 'Level with 2:10.0 boat');
 });
+
+test('HR zones by heart-rate reserve: max 177, resting 52', () => {
+    assert.deepEqual(L.hrBoundsFrom(177, 52), [127, 140, 152, 165]);
+    assert.deepEqual(L.DEFAULT_HR_BOUNDS, [127, 140, 152, 165]);
+    assert.equal(L.hrBoundsFrom(undefined, 52), null);
+    assert.equal(L.hrBoundsFrom(50, 52), null);
+    assert.equal(L.hrZone(139, L.DEFAULT_HR_BOUNDS), 2);
+    assert.equal(L.hrZone(165, L.DEFAULT_HR_BOUNDS), 5);
+});

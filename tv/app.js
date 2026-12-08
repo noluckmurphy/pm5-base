@@ -39,7 +39,20 @@ let planSha = null;                      // the branch file's sha (TV app only):
 let planRev = 0;                         // bumps on every plan load or change (re-render)
 let manual = saved.manual?.date === todayKey() ? saved.manual : null;   // { date, preset, shift, boat }
 let freeBoat = Number.isFinite(saved.freeBoat) ? saved.freeBoat : null;  // PM5-only boat, kept across days
-const hrBounds = saved.hrBounds ?? [...tvLogic.DEFAULT_HR_BOUNDS];
+// HR zones: today.json targets.hr { max, rest } when the plan has it, else
+// the built-in baseline. (An older build saved the bounds in localStorage;
+// nothing ever edited them, so that copy is ignored now.)
+const hrBounds = [...tvLogic.DEFAULT_HR_BOUNDS];
+let hrMax = tvLogic.DEFAULT_HR_MAX;
+function setHrBaseline(hr) {
+    const max = Number(hr?.max), rest = Number(hr?.rest);
+    const b = tvLogic.hrBoundsFrom(max, rest);
+    hrBounds.splice(0, 4, ...(b ?? tvLogic.DEFAULT_HR_BOUNDS));
+    hrMax = b ? max : tvLogic.DEFAULT_HR_MAX;
+}
+// Zone 2 and Zone 5 as [lo, hi] / { lo, hi } for the HR charts.
+const hrZone2 = () => [hrBounds[0], hrBounds[1] - 1];
+const hrZone5 = () => ({ lo: hrBounds[3], hi: hrMax });
 
 const target = () => {
     const base = manual?.preset
@@ -60,7 +73,7 @@ const target = () => {
     return t;
 };
 
-const persist = () => store.save({ ...saved, manual, hrBounds, freeBoat, pm5Splits: tracker.knownSplits, lastPreset: target().preset });
+const persist = () => store.save({ ...saved, hrBounds: undefined, manual, freeBoat, pm5Splits: tracker.knownSplits, lastPreset: target().preset });
 
 // The plan lives on the workout-logs branch as plan/today.json (Kyle, Dec 4
 // 2026), so Claude (from chat) and the TV remote (Plan page, planedit.js)
@@ -88,6 +101,7 @@ const canEditPlan = () => !!(window.PM5Android?.planSave && planSha);
 function setPlan(plan, source) {
     planData = plan;
     planDays = plan.days ?? {};
+    setHrBaseline(plan.targets?.hr);
     planSource = source;
     planRev++;
     if (!planDayDate || planDayDate === todayKey()) {
@@ -801,7 +815,7 @@ function renderSetup(t, hasTarget, chunk, diff) {
     setText($('#su-rate'), Number.isFinite(t.rateLo) ? `${t.rateLo}–${t.rateHi}` : '—');
     setText($('#su-boat'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
     $('#su-hr').parentElement.hidden = t.preset !== 'zone2';
-    setText($('#su-hr'), `${hrBounds[0]}–${hrBounds[1] - 1}`);
+    setText($('#su-hr'), hrZone2().join('–'));
     const notes = t.fromPlan ? planDay?.notes ?? [] : [];
     $('#su-notes-box').hidden = !notes.length;
     const nk = notes.join('|');
@@ -861,7 +875,7 @@ function compareData(v) {
     const today = lastSaved?.startedAt === v.summary.startedAt ? lastSaved : v.summary;   // the saved file has the strokes
     const files = recentFiles();
     const last = compareLogic.pickLast(today, files);
-    const zone = [hrBounds[0], hrBounds[1] - 1];
+    const zone = hrZone2();
     const rows = compareLogic.rows(today, last, zone);
     const bands = compareLogic.hrBands(today?.plan?.preset, { zone2: zone, zone5: hrZone5() });
     const data = {
@@ -1026,8 +1040,6 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
 
 // Shaded HR bands (compareLogic.hrBands): Zone 2 green, Zone 5 amber,
 // edges labelled on the right; bandNames() names them for the heading.
-// targets.zone5 from today.json, else the live tile's Zone 5 floor.
-const hrZone5 = () => planData?.targets?.zone5 ?? { lo: hrBounds[3], hi: compareLogic.ZONE5[1] };
 const BAND_COLORS = { zone2: ['rgba(61,220,151,.13)', '#3ddc97'], zone5: ['rgba(255,170,51,.24)', '#ffb547'] };
 function hrBandEls(bands, { x0, x1, y, el, fs, gap = 4 }) {
     const out = [];
@@ -1279,8 +1291,7 @@ function drawLogHr(svg, f, key) {
     const k = `${key}|${W}x${H}`;
     if (svg.dataset.key === k) return true;
     svg.dataset.key = k;
-    const z = planData?.targets?.zone2 ?? { lo: hrBounds[0], hi: hrBounds[1] };
-    const bands = compareLogic.hrBands(f.plan?.preset, { zone2: [z.lo, z.hi], zone5: hrZone5() });
+    const bands = compareLogic.hrBands(f.plan?.preset, { zone2: hrZone2(), zone5: hrZone5() });
     const a = series;
     const maxMin = Math.max(1, ...a.map(p => p.min));
     const [lo, hi] = bandRange(bands, a);
@@ -1444,7 +1455,7 @@ function renderTargets() {
     $('#pl-thermo').replaceChildren(
         card('max', fmtP(tg.max?.pace), true),
         card('threshold', `${fmtP(tg.threshold?.fast)}–${fmtP(tg.threshold?.slow)}`, true),
-        card('zone2', tg.zone2 ? `${tg.zone2.lo}–${tg.zone2.hi}` : '—', false),
+        card('zone2', hrZone2().join('–'), false),
     );
     const r = planData?.race;
     const plans = logPlan.racePlans(planData);

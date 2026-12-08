@@ -56,7 +56,7 @@ const tvLogic = {
         return 'on';
     },
 
-    // `bounds` = ascending lower edges of zones 2..5, e.g. [125, 139, 153, 166].
+    // `bounds` = ascending lower edges of zones 2..5, e.g. [127, 140, 152, 165].
     // Below bounds[0] is zone 1. Returns 0 when there's no reading (no belt
     // reports 255 over BLE and 0 over USB).
     hrZone(hr, bounds) {
@@ -191,10 +191,21 @@ const tvLogic = {
         free:      { label: 'PM5 only',    fast: NaN,   slow: NaN,   rateLo: NaN, rateHi: NaN },
     },
 
-    // Lower edges of HR zones 2..5. Zone 2 = 125-138 matches the plan's
-    // provisional band; the rest are placeholders until test-day max HR.
-    DEFAULT_HR_BOUNDS: [125, 139, 153, 166],
+    // Kyle's heart-rate baseline (Dec 8 2026): resting 52 from his Apple Watch
+    // 6-month average; max 177 = his 2020/21 Logbook peak (~182 at 35)
+    // discounted for six years, above this block's 170-171 peaks. Re-set after
+    // the Dec 12 2k test. today.json targets.hr { max, rest } overrides it.
+    DEFAULT_HR_MAX: 177,
+    DEFAULT_HR_REST: 52,
+
+    // Lower edges of zones 2..5 by heart-rate reserve (Karvonen): 60/70/80/90%
+    // of (max - rest), plus rest, rounded. 177/52 -> [127, 140, 152, 165].
+    hrBoundsFrom(max, rest) {
+        if (!(max > rest && rest > 0)) return null;
+        return [0.6, 0.7, 0.8, 0.9].map(f => Math.round(rest + f * (max - rest)));
+    },
 };
+tvLogic.DEFAULT_HR_BOUNDS = tvLogic.hrBoundsFrom(tvLogic.DEFAULT_HR_MAX, tvLogic.DEFAULT_HR_REST);
 
 // ponytail: export shim so test/tv-logic.test.mjs can import under node; a
 // no-op in the browser (no `module`).
