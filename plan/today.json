@@ -2,8 +2,8 @@
   "version": 2,
   "updated": "2026-12-12",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
-  "blockStart": "2026-09-21",
-  "test": "2026-12-12",
+  "blockStart": "2026-12-14",
+  "test": "2027-01-23",
   "days": {
     "2026-11-30": {
       "kind": "rest",
@@ -300,6 +300,957 @@
         "Hold the opening pace through 1500m.",
         "30+ for the last 300m.",
         "Wear the HR strap. Race plan is on the Plan page."
+      ]
+    },
+    "2026-12-13": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or 20′ very easy",
+      "short": "rest",
+      "label": "Rest, or 20′ very easy"
+    },
+    "2026-12-14": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "test recovery",
+      "short": "rest",
+      "label": "Rest, test recovery"
+    },
+    "2026-12-15": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 30 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate.",
+        "Recovery after the test. Easy is the whole job."
+      ]
+    },
+    "2026-12-16": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2026-12-17": {
+      "kind": "row",
+      "preset": "threshold",
+      "title": "Threshold · 3×1500m",
+      "sub": "@ 1:55.5–1:56.5 · r24–26 · scored",
+      "short": "thr",
+      "scored": true,
+      "label": "Threshold 3×1500m / 4:00r",
+      "piece": {
+        "kind": "distance",
+        "total": 1500,
+        "reps": 3,
+        "rest": 240
+      },
+      "fast": 115.5,
+      "slow": 116.5,
+      "pace": 116.0,
+      "rateLo": 24,
+      "rateHi": 26,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 2 × 1′ at threshold"
+      },
+      "main": {
+        "text": "Boat in the band from stroke 1. Even pieces"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Scored against 1:55.5–1:56.5."
+      ]
+    },
+    "2026-12-18": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body; legs OK",
+      "short": "rest",
+      "label": "Rest, or upper body; legs OK"
+    },
+    "2026-12-19": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 4×500m",
+      "sub": "@ 1:46.0 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 4×500m / 1:00r @ 1:46, r29–30",
+      "piece": {
+        "kind": "distance",
+        "total": 500,
+        "reps": 4,
+        "rest": 60
+      },
+      "fast": 105.5,
+      "slow": 106.5,
+      "pace": 106.0,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:46.0. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "Same 4×500m as Dec 5, but at r29–30 instead of 28. Learn the rate at race pace."
+      ]
+    },
+    "2026-12-20": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Long Zone 2 · 45′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 45 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "45′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2026-12-21": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2026-12-22": {
+      "kind": "row",
+      "preset": "threshold",
+      "title": "Threshold · 2×2000m",
+      "sub": "@ 1:55.5–1:56.5 · r24–26 · scored",
+      "short": "thr",
+      "scored": true,
+      "label": "Threshold 2×2000m / 5:00r",
+      "piece": {
+        "kind": "distance",
+        "total": 2000,
+        "reps": 2,
+        "rest": 300
+      },
+      "fast": 115.5,
+      "slow": 116.5,
+      "pace": 116.0,
+      "rateLo": 24,
+      "rateHi": 26,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 2 × 1′ at threshold"
+      },
+      "main": {
+        "text": "Boat in the band from stroke 1. Even pieces"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Dec 8 was 1:54.6. A beat is 1:54.5."
+      ]
+    },
+    "2026-12-23": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 30 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2026-12-24": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 3×750m",
+      "sub": "@ 1:47.0 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 3×750m / 2:00r @ 1:47",
+      "piece": {
+        "kind": "distance",
+        "total": 750,
+        "reps": 3,
+        "rest": 120
+      },
+      "fast": 106.5,
+      "slow": 107.5,
+      "pace": 107.0,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:47.0. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "First step past 500m. The 1250m wall starts here."
+      ]
+    },
+    "2026-12-25": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Christmas",
+      "sub": "rest",
+      "short": "rest",
+      "label": "Christmas, rest"
+    },
+    "2026-12-26": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Long Zone 2 · 45′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 45 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "45′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2026-12-27": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2026-12-28": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2026-12-29": {
+      "kind": "row",
+      "preset": "threshold",
+      "title": "Threshold · 4×1000m",
+      "sub": "@ 1:55.0–1:56.0 · r24–26 · scored",
+      "short": "thr",
+      "scored": true,
+      "label": "Threshold 4×1000m / 2:00r",
+      "piece": {
+        "kind": "distance",
+        "total": 1000,
+        "reps": 4,
+        "rest": 120
+      },
+      "fast": 115.0,
+      "slow": 116.0,
+      "pace": 115.5,
+      "rateLo": 24,
+      "rateHi": 26,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 2 × 1′ at threshold"
+      },
+      "main": {
+        "text": "Boat in the band from stroke 1. Even pieces"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Shorter rest than usual. Scored against 1:55.5–1:56.5."
+      ]
+    },
+    "2026-12-30": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 30 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2026-12-31": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 2×1000m",
+      "sub": "@ 1:47.5 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 2×1000m / 3:00r @ 1:47.5",
+      "piece": {
+        "kind": "distance",
+        "total": 1000,
+        "reps": 2,
+        "rest": 180
+      },
+      "fast": 107.0,
+      "slow": 108.0,
+      "pace": 107.5,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "Piece 2 is where the fade lives: hold the rate, not the force."
+      ]
+    },
+    "2027-01-01": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "New Year",
+      "sub": "rest",
+      "short": "rest",
+      "label": "New Year, rest"
+    },
+    "2027-01-02": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Long Zone 2 · 50′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 50 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "50′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-03": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-04": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-05": {
+      "kind": "row",
+      "preset": "threshold",
+      "title": "Threshold · 2×2500m",
+      "sub": "@ 1:56.0–1:57.0 · r24–26 · scored",
+      "short": "thr",
+      "scored": true,
+      "label": "Threshold 2×2500m / 5:00r",
+      "piece": {
+        "kind": "distance",
+        "total": 2500,
+        "reps": 2,
+        "rest": 300
+      },
+      "fast": 116.0,
+      "slow": 117.0,
+      "pace": 116.5,
+      "rateLo": 24,
+      "rateHi": 26,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 2 × 1′ at threshold"
+      },
+      "main": {
+        "text": "Boat in the band from stroke 1. Even pieces"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Longest threshold yet. Slightly easier band."
+      ]
+    },
+    "2027-01-06": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 30 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-07": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body; last legs this week",
+      "short": "rest",
+      "label": "Rest, or upper body; last legs this week"
+    },
+    "2027-01-08": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-09": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 1500m + 500m",
+      "sub": "@ 1:48.5 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 1500m @ 1:48.5, 3:00r, 500m @ 1:46",
+      "piece": {
+        "kind": "distance",
+        "total": 1500,
+        "reps": 1,
+        "rest": 0
+      },
+      "fast": 108.0,
+      "slow": 109.0,
+      "pace": 108.5,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:48.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:46 (set it on the PM5 as a second piece)."
+      ]
+    },
+    "2027-01-10": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Long Zone 2 · 50′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 50 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "50′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-11": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-12": {
+      "kind": "row",
+      "preset": "threshold",
+      "title": "Threshold · 2×2000m",
+      "sub": "@ 1:55.5–1:56.5 · r24–26 · scored",
+      "short": "thr",
+      "scored": true,
+      "label": "Threshold 2×2000m / 4:00r",
+      "piece": {
+        "kind": "distance",
+        "total": 2000,
+        "reps": 2,
+        "rest": 240
+      },
+      "fast": 115.5,
+      "slow": 116.5,
+      "pace": 116.0,
+      "rateLo": 24,
+      "rateHi": 26,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 2 × 1′ at threshold"
+      },
+      "main": {
+        "text": "Boat in the band from stroke 1. Even pieces"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rest down to 4:00."
+      ]
+    },
+    "2027-01-13": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 30 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-14": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-15": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 1000/750/250",
+      "sub": "@ 1:47.5 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 1000m, 750m, 250m / 2:00r @ 1:47.5",
+      "piece": {
+        "kind": "distance",
+        "total": 1000,
+        "reps": 1,
+        "rest": 120
+      },
+      "fast": 107.0,
+      "slow": 108.0,
+      "pace": 107.5,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "Pyramid down: 1000m @ 1:47.5, 750m @ 1:47.5, 250m at r32. Set as a variable interval on the PM5."
+      ]
+    },
+    "2027-01-16": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-17": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Long Zone 2 · 45′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 45 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "45′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-18": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "or upper body",
+      "short": "rest",
+      "label": "Rest, or upper body"
+    },
+    "2027-01-19": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Race pace · 2×1000m",
+      "sub": "@ 1:47.5 · r28–30 · scored",
+      "short": "race",
+      "scored": true,
+      "label": "Race pace 2×1000m / 5:00r @ 1:47.5",
+      "piece": {
+        "kind": "distance",
+        "total": 1000,
+        "reps": 2,
+        "rest": 300
+      },
+      "fast": 107.0,
+      "slow": 108.0,
+      "pace": 107.5,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "Sets the test opening: RPE ≤8 at r28+ opens at 1:47.5, otherwise 1:48."
+      ]
+    },
+    "2027-01-20": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Easy · 20′",
+      "sub": "HR 125–137 · r18–20",
+      "short": "Z2",
+      "label": "Zone 2, 20 min",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "20′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "If HR passes 137, ease the pace, not the rate."
+      ]
+    },
+    "2027-01-21": {
+      "kind": "row",
+      "preset": "max",
+      "title": "Sharpener · 4×1′",
+      "sub": "@ 1:46.0 · r28–30",
+      "short": "race",
+      "scored": false,
+      "label": "Sharpener 4×1′ @ 1:46 / 2:00r",
+      "piece": {
+        "kind": "time",
+        "total": 60,
+        "reps": 4,
+        "rest": 120
+      },
+      "fast": 105.5,
+      "slow": 106.5,
+      "pace": 106.0,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 12,
+        "text": "10′ easy, then 3 × 10 strokes at r30"
+      },
+      "main": {
+        "text": "Boat on 1:46.0. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+      },
+      "cooldown": {
+        "min": 8,
+        "text": "Easy, HR under 125"
+      },
+      "notes": [
+        "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
+        "20′ easy first. Crisp, not hard."
+      ]
+    },
+    "2027-01-22": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Rest",
+      "sub": "full rest",
+      "short": "rest",
+      "label": "Rest, full rest"
+    },
+    "2027-01-23": {
+      "kind": "row",
+      "preset": "test",
+      "title": "2k test",
+      "sub": "open 1:47.5–1:48 · r28–30",
+      "short": "test",
+      "label": "2k test, open 1:47.5–1:48",
+      "piece": {
+        "kind": "distance",
+        "total": 2000,
+        "reps": 1
+      },
+      "fast": 107.5,
+      "slow": 108.5,
+      "pace": 108.0,
+      "rateLo": 28,
+      "rateHi": 30,
+      "warmup": {
+        "min": 15,
+        "text": "10′ easy, 3 × 10 strokes at r30, 3′ easy"
+      },
+      "main": {
+        "text": "Boat from stroke 1. Rate 28–30 the whole way; lift to 32+ for the last 250"
+      },
+      "cooldown": {
+        "min": 10,
+        "text": "Easy"
+      },
+      "notes": [
+        "Dec 12 died at 1250m at r26. Keep the rate up and the strokes lighter.",
+        "Wear the HR strap."
       ]
     }
   },
@@ -828,8 +1779,8 @@
     }
   },
   "race": {
-    "date": "2026-12-12",
-    "pickBy": "2026-12-08",
+    "date": "2027-01-23",
+    "pickBy": "2027-01-19",
     "chosen": null,
     "plans": [
       {
@@ -903,7 +1854,8 @@
     ],
     "bestBroken": 421.2,
     "pb": 415.2,
-    "sub7": 420.0
+    "sub7": 420.0,
+    "last": 437.4
   },
   "bench2020": {
     "twoK": 415.2,
@@ -960,6 +1912,11 @@
       "at": "2026-12-12T17:05:00Z",
       "by": "claude",
       "summary": "Logged Dec 12 2k test 7:17.4; max HR reset to measured 174 (Zone 2 125–137)"
+    },
+    {
+      "at": "2026-12-12T17:20:00Z",
+      "by": "claude",
+      "summary": "Race-pace endurance block Dec 13–Jan 23 (Kyle's pick); 2k retest Sat Jan 23"
     }
   ],
   "updatedBy": "claude"
