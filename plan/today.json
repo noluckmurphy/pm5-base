@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-08",
+  "updated": "2026-12-12",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-09-21",
   "test": "2026-12-12",
@@ -766,6 +766,36 @@
       "rates": "25 / 25",
       "spread": 0.6,
       "file": "2026-12-08-1538-threshold-2x2000m.json"
+    },
+    {
+      "date": "2026-12-12",
+      "type": "test",
+      "title": "2k test",
+      "workout": "2000m",
+      "detail": "7:17.4 · RPE 10",
+      "avg": 109.3,
+      "verdict": "7:17.4",
+      "tone": "warn",
+      "note": "Opened on the 1:48 boat (1:46.6 first 250), held 1:47.8–1:48.2 to 1250m, then faded to 1:54.6 at 1500–1750m as the stroke came apart. Rate 26–27, below the 28–29 plan. 0.5s off June's 7:16.9. Peak HR 174, the new measured max.",
+      "rpe": 10,
+      "hr": 167,
+      "hrRange": [
+        142,
+        174
+      ],
+      "splits": [
+        106.6,
+        107.8,
+        108.0,
+        108.2,
+        108.2,
+        109.4,
+        114.6,
+        112.0
+      ],
+      "rates": "29 / 27 / 26 / 27 / 26 / 26 / 26 / 27",
+      "spread": 8.0,
+      "file": "2026-12-12-1038-test-1x2000m.json"
     }
   ],
   "targets": {
@@ -786,14 +816,14 @@
     },
     "zone2": {
       "label": "Zone 2 · heart rate",
-      "lo": 127,
-      "hi": 139,
+      "lo": 125,
+      "hi": 137,
       "note": "Never scored · pace follows the boat",
-      "note2": "From max 177 (provisional) and resting 52. Re-set max after the Dec 12 test."
+      "note2": "From measured max 174 (Dec 12 2k test) and resting 52."
     },
     "rule": "The thermostat: two beats in a row at RPE ≤8 → 1s faster · two misses → 1s easier",
     "hr": {
-      "max": 177,
+      "max": 174,
       "rest": 52
     }
   },
@@ -898,7 +928,7 @@
     "threshold": "Every threshold day since the rules started has landed 1:54.4–1:55.2, and Dec 8's 1:54.6 was the fastest 2×2000m yet at RPE 7.",
     "max": "Every scored max day has landed 1:45.3–1:45.7, and Dec 5 matched the best (1:45.3) at RPE 8 instead of 9. About 2s/500m off 2020 you.",
     "zone2": "Zone 2 isn't scored, so watch heart rate. Dec 6 held 129 avg at 2:14.4 for 45 min; Dec 4 ran 140 at 2:14.2 after short sleep and no lunch. Same engine, better day.",
-    "test": "No 2k test in this block yet. Dec 12 is the first."
+    "test": "Dec 12: 7:17.4, faded after 1250m at r26–27. June 29: 7:16.9. Broken 2ks (7:01) say the engine is there; holding it continuous is the gap."
   },
   "changes": [
     {
@@ -925,6 +955,11 @@
       "at": "2026-12-08T22:20:00Z",
       "by": "claude",
       "summary": "HR baseline: max 177 (provisional), resting 52; Zone 2 now 127–139"
+    },
+    {
+      "at": "2026-12-12T17:05:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 12 2k test 7:17.4; max HR reset to measured 174 (Zone 2 125–137)"
     }
   ],
   "updatedBy": "claude"
