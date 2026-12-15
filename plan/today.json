@@ -1747,6 +1747,35 @@
       "rates": "29 / 27 / 26 / 27 / 26 / 26 / 26 / 27",
       "spread": 8.0,
       "file": "2026-12-12-1038-test-1x2000m.json"
+    },
+    {
+      "date": "2026-12-15",
+      "type": "zone2",
+      "title": "Zone 2 · 40:00",
+      "workout": "40:00",
+      "detail": "8,933m",
+      "avg": 134.3,
+      "verdict": "in band",
+      "tone": "good",
+      "note": "Day after legs and still textbook: 100% of strokes in 125–137 after warm-up, avg 133, max 137, at a flat 2:13.9–2:15.1. Armpit soreness noted (2 weeks, felt at catch and pull, not painful).",
+      "rpe": 4,
+      "hr": 130,
+      "hrRange": [
+        113,
+        137
+      ],
+      "splits": [
+        134.6,
+        134.2,
+        134.2,
+        133.9,
+        134.4,
+        135.1,
+        134.8,
+        133.0
+      ],
+      "rates": "19 / 18 / 18 / 19 / 19 / 19 / 19 / 21",
+      "file": "2026-12-15-1708-zone2-1x2400s.json"
     }
   ],
   "targets": {
@@ -1922,6 +1951,11 @@
       "at": "2026-12-15T22:50:00Z",
       "by": "claude",
       "summary": "Mon Dec 14 legs (Kyle); Tue Dec 15 Zone 2 30–40′. Thu threshold unchanged (72h after legs)"
+    },
+    {
+      "at": "2026-12-16T00:00:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 15 Zone 2 (2:14.3, HR in band)"
     }
   ],
   "updatedBy": "claude"
