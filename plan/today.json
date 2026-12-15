@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-12",
+  "updated": "2026-12-15",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-12-14",
   "test": "2027-01-23",
@@ -321,10 +321,10 @@
       "slow": 135,
       "rateLo": 18,
       "rateHi": 20,
-      "title": "Rest",
-      "sub": "test recovery",
+      "title": "Legs",
+      "sub": "lifted (Kyle)",
       "short": "rest",
-      "label": "Rest, test recovery"
+      "label": "Legs (lifted)"
     },
     "2026-12-15": {
       "kind": "row",
@@ -333,24 +333,24 @@
       "slow": 135,
       "rateLo": 18,
       "rateHi": 20,
-      "title": "Zone 2 · 30′",
-      "sub": "HR 125–137 · r18–20",
+      "title": "Zone 2 · 30–40′",
+      "sub": "HR 125–137 · r18–20 · day after legs",
       "short": "Z2",
-      "label": "Zone 2, 30 min",
+      "label": "Zone 2, 30–40 min (day after legs)",
       "warmup": {
         "min": 5,
         "text": "Very easy, let HR settle"
       },
       "main": {
-        "text": "30′ steady, HR 125–137. Talk in full sentences"
+        "text": "30–40′ steady at about 2:13–2:15, HR 125–137. Talk in full sentences"
       },
       "cooldown": {
         "min": 3,
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate.",
-        "Recovery after the test. Easy is the whole job."
+        "Day after legs: if HR runs high at your usual pace, slow the pace, not the rate.",
+        "If HR passes 137, ease off."
       ]
     },
     "2026-12-16": {
@@ -1917,6 +1917,11 @@
       "at": "2026-12-12T17:20:00Z",
       "by": "claude",
       "summary": "Race-pace endurance block Dec 13–Jan 23 (Kyle's pick); 2k retest Sat Jan 23"
+    },
+    {
+      "at": "2026-12-15T22:50:00Z",
+      "by": "claude",
+      "summary": "Mon Dec 14 legs (Kyle); Tue Dec 15 Zone 2 30–40′. Thu threshold unchanged (72h after legs)"
     }
   ],
   "updatedBy": "claude"
