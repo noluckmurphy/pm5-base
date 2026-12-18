@@ -38,6 +38,14 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
   is set to, and Concept2 workout ideas in PM5-only mode.
 * **Race**: the live split breakdown and tiles.
+  On Zone 2 and PM5 only (Just Row) days, ← → switch the Race page between
+  Numbers, Channel (HR between the Zone 2 banks, a gate a minute after an
+  8-minute warm-up), Bullseye (each stroke's rate and watts against the
+  boat) and Rhythm (drive:recovery and drive length against your own last
+  20 strokes). Every other session type is locked to the numbers, so ← →
+  only shows "Views locked". Nothing scores while HR is over the Zone 2
+  ceiling. The last view and the best streaks are remembered. Logic:
+  `zone2.js` (tested in `test/zone2.test.mjs`).
 * **Finish**: pieces, the RPE prompt and whether the file reached the log.
   After the save, ← → flips to **today vs the last similar row**
   (`compare.js`, pinned by `test/compare.test.mjs`): HR creep per 10 min,

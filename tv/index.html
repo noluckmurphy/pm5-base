@@ -21,6 +21,7 @@
         <script src="compare.js"></script>
         <script src="logplan.js"></script>
         <script src="planedit.js"></script>
+        <script src="zone2.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -161,6 +162,66 @@
                     </div>
                 </div>
             </aside>
+
+            <!-- Zone 2 views (zone2.js): only on Zone 2 and Just Row days -->
+            <section id="z2" hidden>
+                <div class="z2-strip">
+                    <div class="z2-what"><div id="z2-type"></div><div id="z2-band"></div></div>
+                    <div class="z2-num split"><span id="z2-pace">-:--.-</span><small>/500</small></div>
+                    <div class="z2-num rate"><span id="z2-rate">--</span><small>spm</small></div>
+                    <div class="z2-num hr"><span id="z2-hr">--</span><small>bpm</small></div>
+                    <div class="z2-num time"><span id="z2-time">0:00</span><small id="z2-time-of"></small></div>
+                    <div class="z2-num dist"><span id="z2-dist">0</span><small>m</small></div>
+                </div>
+                <div class="z2-body">
+                    <div class="z2-view" data-v="channel">
+                        <div class="z2-main">
+                            <div class="z2-title">Stay in the channel</div>
+                            <svg id="ch-svg" viewBox="0 0 1200 560" preserveAspectRatio="none"></svg>
+                        </div>
+                        <div class="z2-side">
+                            <div class="z2-stat"><div class="cap">Clean streak</div><div id="ch-streak" class="z2-big">0:00</div><div id="ch-gates" class="z2-sub"></div></div>
+                            <div class="z2-stat"><div class="cap">In channel</div><div id="ch-pct" class="z2-mid">—</div></div>
+                            <div class="z2-stat"><div class="cap">Bank bumps</div><div id="ch-bumps" class="z2-mid">0</div></div>
+                            <div id="ch-note" class="z2-note"></div>
+                        </div>
+                    </div>
+                    <div class="z2-view" data-v="bullseye">
+                        <div class="z2-main be-main">
+                            <svg id="be-svg" viewBox="-330 -300 660 600"></svg>
+                        </div>
+                        <div class="z2-side">
+                            <div class="z2-stat"><div class="cap">Streak</div><div id="be-streak" class="z2-big">0</div><div class="z2-sub">strokes inside the 3 ring</div></div>
+                            <div class="z2-pair">
+                                <div class="z2-stat"><div class="cap">Best tonight</div><div id="be-best" class="z2-mid">0</div></div>
+                                <div class="z2-stat"><div class="cap">Zone 2 record</div><div id="be-record" class="z2-mid">0</div></div>
+                            </div>
+                            <div class="z2-stat"><div class="cap">Score</div><div id="be-score" class="z2-mid">0</div></div>
+                            <div id="be-target" class="z2-note"></div>
+                        </div>
+                    </div>
+                    <div class="z2-view" data-v="rhythm">
+                        <div class="z2-main">
+                            <div class="z2-title">Find the swing</div>
+                            <svg id="rh-svg" viewBox="0 0 1200 560" preserveAspectRatio="none"></svg>
+                        </div>
+                        <div class="z2-side">
+                            <div class="z2-stat"><div class="cap">Smooth streak</div><div id="rh-streak" class="z2-big">0</div><div id="rh-best" class="z2-sub"></div></div>
+                            <div class="z2-pair">
+                                <div class="z2-stat"><div class="cap">Ratio</div><div id="rh-ratio" class="z2-mid">—</div></div>
+                                <div class="z2-stat"><div class="cap">Drive</div><div id="rh-drive" class="z2-mid">—</div></div>
+                            </div>
+                            <div class="z2-stat"><div class="cap">Drive length</div><div id="rh-len" class="z2-mid">—</div></div>
+                            <div id="rh-note" class="z2-note"></div>
+                        </div>
+                    </div>
+                    <div id="z2-paused" hidden></div>
+                </div>
+                <div class="z2-tabs">
+                    <span data-v="numbers">Numbers</span><span data-v="channel">Channel</span><span data-v="bullseye">Bullseye</span><span data-v="rhythm">Rhythm</span>
+                    <em>◀ ▶ switch view · Zone 2 + Just Row</em>
+                </div>
+            </section>
 
         </main>
 
@@ -353,6 +414,7 @@
             <p><b>Setup</b> ← → session type · ↑ ↓ pace boat 0.1s, hold for 0.5s jumps (inside today's band)</p>
             <p class="muted">PM5 only: ↑ sets a boat (starts 2:10, ±1s band; ↓ past 3:00 turns it off). Before you start, ↑ ↓ flip through Concept2 workout ideas.</p>
             <p><b>Race</b> ↑ ↓ pace boat in rests (0.1s, hold for 0.5s) · in a long rest ← → flip coaching cards, OK hides them</p>
+            <p class="muted">Zone 2 and PM5 only: ← → switch views (Numbers, Channel, Bullseye, Rhythm), even while rowing. Threshold, max, race pieces and the 2k test always show the numbers. Nothing scores while HR is over the Zone 2 ceiling.</p>
             <p><b>Finish</b> ← → or 1–0 RPE (0 = 10), OK saves</p>
             <p><b>Log</b> ↑ ↓ pick a session, OK opens it · ← → type · ↑ from the top shows the trend</p>
             <p><b>Plan</b> ↑ ↓ pick a day, OK loads it into Setup · → targets and race plans</p>
