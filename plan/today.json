@@ -443,7 +443,8 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Same 4×500m as Dec 5, but at r29–30 instead of 28. Learn the rate at race pace."
+        "Same 4×500m as Dec 5, but at r29–30 instead of 28. Learn the rate at race pace.",
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
     "2026-12-20": {
@@ -498,9 +499,9 @@
         "reps": 2,
         "rest": 300
       },
-      "fast": 115.5,
-      "slow": 116.5,
-      "pace": 116.0,
+      "fast": 115.1,
+      "slow": 116.1,
+      "pace": 115.6,
       "rateLo": 24,
       "rateHi": 26,
       "warmup": {
@@ -515,7 +516,8 @@
         "text": "Easy, HR under 125"
       },
       "notes": [
-        "Dec 8 was 1:54.6. A beat is 1:54.5."
+        "Dec 8 was 1:54.6 at 5:00r.",
+        "Last piece may descend up to 1s. Qualifying is 0.4s under the fast end at RPE ≤7."
       ]
     },
     "2026-12-23": {
@@ -576,7 +578,8 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "First step past 500m. The 1250m wall starts here."
+        "First step past 500m. The 1250m wall starts here.",
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
     "2026-12-25": {
@@ -655,9 +658,9 @@
         "reps": 4,
         "rest": 120
       },
-      "fast": 115.0,
-      "slow": 116.0,
-      "pace": 115.5,
+      "fast": 114.6,
+      "slow": 115.6,
+      "pace": 115.1,
       "rateLo": 24,
       "rateHi": 26,
       "warmup": {
@@ -672,7 +675,7 @@
         "text": "Easy, HR under 125"
       },
       "notes": [
-        "Shorter rest than usual. Scored against 1:55.5–1:56.5."
+        "Last piece may descend up to 1s. Qualifying is 0.4s under the fast end at RPE ≤7."
       ]
     },
     "2026-12-30": {
@@ -733,7 +736,8 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Piece 2 is where the fade lives: hold the rate, not the force."
+        "Piece 2 is where the fade lives: hold the rate, not the force.",
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
     "2027-01-01": {
@@ -812,9 +816,9 @@
         "reps": 2,
         "rest": 300
       },
-      "fast": 116.0,
-      "slow": 117.0,
-      "pace": 116.5,
+      "fast": 115.6,
+      "slow": 116.6,
+      "pace": 116.1,
       "rateLo": 24,
       "rateHi": 26,
       "warmup": {
@@ -829,7 +833,8 @@
         "text": "Easy, HR under 125"
       },
       "notes": [
-        "Longest threshold yet. Slightly easier band."
+        "Longest threshold yet. Slightly easier band.",
+        "Last piece may descend up to 1s. Qualifying is 0.4s under the fast end at RPE ≤7."
       ]
     },
     "2027-01-06": {
@@ -914,7 +919,8 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:46 (set it on the PM5 as a second piece)."
+        "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:46 (set it on the PM5 as a second piece).",
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
     "2027-01-10": {
@@ -969,9 +975,9 @@
         "reps": 2,
         "rest": 240
       },
-      "fast": 115.5,
-      "slow": 116.5,
-      "pace": 116.0,
+      "fast": 115.1,
+      "slow": 116.1,
+      "pace": 115.6,
       "rateLo": 24,
       "rateHi": 26,
       "warmup": {
@@ -986,7 +992,8 @@
         "text": "Easy, HR under 125"
       },
       "notes": [
-        "Rest down to 4:00."
+        "Rest down to 4:00.",
+        "Last piece may descend up to 1s. Qualifying is 0.4s under the fast end at RPE ≤7."
       ]
     },
     "2027-01-13": {
@@ -1059,7 +1066,8 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Pyramid down: 1000m @ 1:47.5, 750m @ 1:47.5, 250m at r32. Set as a variable interval on the PM5."
+        "Pyramid down: 1000m @ 1:47.5, 750m @ 1:47.5, 250m at r32. Set as a variable interval on the PM5.",
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
     "2027-01-16": {
@@ -1809,15 +1817,15 @@
       "pace": 106.0,
       "beats": 0,
       "misses": 0,
-      "note": "Dec 5 on target at 1:45.3, RPE 8. Miss count cleared. A beat needs 1:45.0."
+      "note": "Dec 5 1:45.3 on target. Qualifying: 0.3s under the band's fast end at RPE ≤7. Last rep open."
     },
     "threshold": {
       "label": "Threshold",
-      "fast": 115.5,
-      "slow": 116.5,
+      "fast": 115.1,
+      "slow": 116.1,
       "beats": 0,
       "misses": 0,
-      "note": "Dec 17 on target at 1:55.6, RPE 6 (3×1500m, 4:00r). A beat needs 1:54.5."
+      "note": "Raised 0.4s (new rule, Dec 8's 1:54.6 was strong). Dec 17 on target at 1:55.6. Qualifying: 1:54.7 at RPE ≤7."
     },
     "zone2": {
       "label": "Zone 2 · heart rate",
@@ -1826,7 +1834,7 @@
       "note": "Never scored · pace follows the boat",
       "note2": "From measured max 174 (Dec 12 2k test) and resting 52."
     },
-    "rule": "The thermostat: two beats in a row at RPE ≤8 → 1s faster · two misses → 1s easier",
+    "rule": "Steps of ~1% watts (0.4s threshold, 0.3s race pace) · two qualifying sessions (one step under, RPE ≤7) or one strong (two steps) → one step faster · two misses → one step easier",
     "hr": {
       "max": 174,
       "rest": 52
@@ -1986,6 +1994,11 @@
       "at": "2026-12-18T02:10:00Z",
       "by": "claude",
       "summary": "Logged Dec 17 threshold 3×1500m (1:55.6, RPE 6, on target)"
+    },
+    {
+      "at": "2026-12-18T02:20:00Z",
+      "by": "claude",
+      "summary": "Kyle's new rules: watt-based steps + open last reps. Threshold bands from Dec 22 moved 0.4s faster (Dec 8 strong)."
     }
   ],
   "updatedBy": "claude"
