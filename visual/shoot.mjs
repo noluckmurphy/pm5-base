@@ -123,12 +123,27 @@ async function diff(browser, a, b) {
         if (ia.width !== ib.width || ia.height !== ib.height) return { ratio: 1, size: `${ia.width}x${ia.height} vs ${ib.width}x${ib.height}` };
         const c = (i) => { const cv = new OffscreenCanvas(i.width, i.height); const x = cv.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); };
         const da = c(ia), db = c(ib);
-        const out = new ImageData(ia.width, ia.height);
+        const W = ia.width, H = ia.height;
+        const out = new ImageData(W, H);
+        // A pixel only counts as changed when nothing within 1px in the other
+        // image is close to it either way, so text antialiasing that differs
+        // between machines (CI vs a laptop) doesn't fail the check but a
+        // label that moved, grew or changed does.
+        const near = (x, y, from, to) => {
+            const p = (y * W + x) * 4;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx, yy = y + dy;
+                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                const q = (yy * W + xx) * 4;
+                if (Math.max(Math.abs(from[p] - to[q]), Math.abs(from[p + 1] - to[q + 1]), Math.abs(from[p + 2] - to[q + 2])) <= 48) return true;
+            }
+            return false;
+        };
         let bad = 0;
-        for (let p = 0; p < da.data.length; p += 4) {
-            const d = Math.max(Math.abs(da.data[p] - db.data[p]), Math.abs(da.data[p + 1] - db.data[p + 1]), Math.abs(da.data[p + 2] - db.data[p + 2]));
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const p = (y * W + x) * 4;
             const g = (da.data[p] + da.data[p + 1] + da.data[p + 2]) / 12;
-            if (d > 48) { bad++; out.data.set([255, 40, 60, 255], p); } else out.data.set([g, g, g, 255], p);
+            if (!near(x, y, da.data, db.data) || !near(x, y, db.data, da.data)) { bad++; out.data.set([255, 40, 60, 255], p); } else out.data.set([g, g, g, 255], p);
         }
         const cv = new OffscreenCanvas(ia.width, ia.height); cv.getContext('2d').putImageData(out, 0, 0);
         const blob = await cv.convertToBlob({ type: 'image/png' });
@@ -148,7 +163,11 @@ async function main() {
     mkdirSync(BASE, { recursive: true }); mkdirSync(OUT, { recursive: true });
     const srv = await serve();
     const origin = `http://127.0.0.1:${srv.address().port}`;
-    const browser = await chromium.launch({ env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') } });
+    // No hinting or LCD text, so glyphs rasterise the same on any Linux box.
+    const browser = await chromium.launch({
+        env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') },
+        args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning'],
+    });
     let failed = 0;
     try {
         for (const name of names) {
