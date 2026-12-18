@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-15",
+  "updated": "2026-12-17",
   "source": "rowing/current-plan.md + workout-log.md + adjustment-rules.md",
   "blockStart": "2026-12-14",
   "test": "2027-01-23",
@@ -1776,6 +1776,31 @@
       ],
       "rates": "19 / 18 / 18 / 19 / 19 / 19 / 19 / 21",
       "file": "2026-12-15-1708-zone2-1x2400s.json"
+    },
+    {
+      "date": "2026-12-17",
+      "type": "threshold",
+      "title": "Threshold · 3×1500m",
+      "workout": "3×1500m / 4:00r",
+      "detail": "17:20.6 · 4,500m · RPE 6",
+      "avg": 115.6,
+      "verdict": "on target",
+      "tone": "good",
+      "note": "Fastest 3×1500m/4:00r on record (Sep 21 1:57.4, Oct 19 ~1:57). Like-for-like vs Dec 2 (2×1500m, 5:00r, 1:55.9, RPE 6): one more piece, a minute less rest, 0.3s faster, same RPE. Dec 8 was 2×2000m, a different format.",
+      "rpe": 6,
+      "hr": 154,
+      "hrRange": [
+        117,
+        170
+      ],
+      "splits": [
+        115.8,
+        115.7,
+        115.2
+      ],
+      "rates": "25 / 25 / 25",
+      "spread": 0.6,
+      "file": "2026-12-17-1931-threshold-3x1500m.json"
     }
   ],
   "targets": {
@@ -1792,7 +1817,7 @@
       "slow": 116.5,
       "beats": 0,
       "misses": 0,
-      "note": "Dec 8 on target at 1:54.6, RPE 7. A beat needs 1:54.5."
+      "note": "Dec 17 on target at 1:55.6, RPE 6 (3×1500m, 4:00r). A beat needs 1:54.5."
     },
     "zone2": {
       "label": "Zone 2 · heart rate",
@@ -1956,6 +1981,11 @@
       "at": "2026-12-16T00:00:00Z",
       "by": "claude",
       "summary": "Logged Dec 15 Zone 2 (2:14.3, HR in band)"
+    },
+    {
+      "at": "2026-12-18T02:10:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 17 threshold 3×1500m (1:55.6, RPE 6, on target)"
     }
   ],
   "updatedBy": "claude"
