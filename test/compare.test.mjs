@@ -103,14 +103,13 @@ test('vs last prefers the same piece length, even across presets', () => {
 test('3x1500m vs 2x1500m: HR and spread on the shared pieces, pace counts the extra work', () => {
     const rows = C.rows(dec17, dec2, [125, 136]);
     const by = Object.fromEntries(rows.map(r => [r.key, r]));
-    assert.equal(by.spread.label, 'Spread between pieces · pieces 1–2');
     assert.equal(by.spread.today, 0.1);
     assert.equal(by.spread.change, 'same');
     assert.equal(by.hr.today, 152);
     assert.equal(by.pace.today, 115.6);
     assert.equal(by.pace.change, 'better');
     assert.equal(C.verdict(rows).word, 'Holding steady');
-    assert.equal(C.paceNote(dec17, dec2), '3×1500m/4:00r today vs 2×1500m/5:00r · 4,500m vs 3,000m of work');
+    assert.equal(C.paceNote(dec17, dec2), '3×1500m/4:00r vs 2×1500m/5:00r · HR and spread: pieces 1–2');
 });
 
 test('3x1500m vs 2x2000m: a different piece length shows pace but does not score it', () => {
@@ -118,7 +117,7 @@ test('3x1500m vs 2x2000m: a different piece length shows pace but does not score
     const by = Object.fromEntries(C.rows(dec17, dec8, [125, 136]).map(r => [r.key, r]));
     assert.equal(by.pace.change, 'other pieces');
     assert.equal(by.wpb.change, 'same');
-    assert.equal(C.paceNote(dec17, dec8), '3×1500m/4:00r today vs 2×2000m/5:00r · 4,500m vs 4,000m of work');
+    assert.equal(C.paceNote(dec17, dec8), '3×1500m/4:00r vs 2×2000m/5:00r');
 });
 
 test('pace change: same pace over clearly more work is better; faster over less is labelled', () => {

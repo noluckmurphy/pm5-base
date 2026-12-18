@@ -1467,7 +1467,7 @@ function renderLogSide(e) {
     const b = planData?.bench2020?.[e?.type];
     $('#lg-c2-bench').hidden = !b;
     $('#lg-c2-bench').firstElementChild.textContent = '2020 you';
-    setText($('#lg-c2-bench-text'), b ? (b.text ?? `${b.label}. Today's ${fmtP(e.avg)} is ${Math.abs(e.avg - b.pace).toFixed(1)}s/500m ${e.avg > b.pace ? 'off' : 'past'} it.`) : '');
+    setText($('#lg-c2-bench-text'), b ? (b.text ?? `${String(b.label ?? '').replace(/^2020 you\s*·\s*/i, '')}. Today's ${fmtP(e.avg)} is ${Math.abs(e.avg - b.pace).toFixed(1)}s/500m ${e.avg > b.pace ? 'off' : 'past'} it.`) : '');
     setText($('#lg-c3'), lg.view === 'detail' ? '← → session · OK back' : e ? 'OK for splits + strokes →' : '');
 }
 

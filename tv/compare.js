@@ -85,10 +85,12 @@ const compareLogic = {
         const st = shape(today), sl = shape(last);
         const dt = today.totals?.distance, dl = last.totals?.distance;
         const parts = [];
-        if (st && sl && st !== sl) parts.push(`${st} today vs ${sl}`);
-        if (dt > 0 && dl > 0 && Math.abs(dt / dl - 1) >= compareLogic.VOLUME_STEP) {
+        const m = compareLogic.matched(today, last);
+        if (st && sl && st !== sl) parts.push(`${st} vs ${sl}`);
+        else if (dt > 0 && dl > 0 && Math.abs(dt / dl - 1) >= compareLogic.VOLUME_STEP) {
             parts.push(`${dt.toLocaleString('en-US')}m vs ${dl.toLocaleString('en-US')}m of work`);
         }
+        if (m) parts.push(`HR and spread: ${m.k === 1 ? 'piece 1' : `pieces 1–${m.k}`}`);
         return parts.length ? parts.join(' · ') : null;
     },
 
@@ -259,15 +261,14 @@ const compareLogic = {
         // hard days with more or fewer of the same piece: like for like
         const m = !z2 && last ? compareLogic.matched(today, last) : null;
         const a = m?.today ?? today, b = m?.last ?? last;
-        const tag = m ? ` · ${m.k === 1 ? 'piece 1' : `pieces 1–${m.k}`}` : '';
         if (!z2) {
             const sp = a?.totals?.spread, spl = b?.totals?.spread;
-            rows.push({ key: 'spread', label: `Spread between pieces${tag}`, today: sp, last: spl, change: compareLogic.judge(sp, spl, { lowerBetter: true, same: 0.2 }) });
+            rows.push({ key: 'spread', label: 'Spread between pieces', today: sp, last: spl, change: compareLogic.judge(sp, spl, { lowerBetter: true, same: 0.2 }) });
             const hr = compareLogic.avgHr(a), hrl = b ? compareLogic.avgHr(b) : NaN;
-            rows.push({ key: 'hr', label: `Avg heart rate${tag}`, today: Number.isFinite(hr) ? Math.round(hr) : null, last: Number.isFinite(hrl) ? Math.round(hrl) : null, change: null });
+            rows.push({ key: 'hr', label: 'Avg heart rate', today: Number.isFinite(hr) ? Math.round(hr) : null, last: Number.isFinite(hrl) ? Math.round(hrl) : null, change: null });
         }
         const w = compareLogic.wattsPerBeat(a), wl = b ? compareLogic.wattsPerBeat(b) : null;
-        rows.push({ key: 'wpb', label: `Watts per heartbeat${tag}`, today: w, last: wl, change: compareLogic.judge(w, wl, { same: compareLogic.SAME_WPB }) });
+        rows.push({ key: 'wpb', label: 'Watts per heartbeat', today: w, last: wl, change: compareLogic.judge(w, wl, { same: compareLogic.SAME_WPB }) });
         const p = today?.totals?.avgPace, pl = last?.totals?.avgPace;
         // Zone 2 pace follows the boat, so it's labelled, not scored.
         const pc = Number.isFinite(p) && Number.isFinite(pl) ? (Math.abs(p - pl) < 0.3 ? 'same' : p > pl ? 'easier' : 'faster') : null;
