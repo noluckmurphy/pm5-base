@@ -1,0 +1,181 @@
+// Visual regression shots of Erg TV at the TV's real size.
+//
+//   node visual/shoot.mjs            render every scene, diff against visual/baseline/
+//   node visual/shoot.mjs --update   render and overwrite the baselines
+//   node visual/shoot.mjs log-detail plan-home   only those scenes
+//
+// The Sony's WebView is 960x540 CSS px at 2x: an adb screencap is
+// 1920x1080 and a 1px CSS border is 2 screen px in it (measured Dec 18 2026
+// on ergtv-1.0.46-launch.png). So every shot here is 960x540 @2x = the
+// exact pixels the TV shows, and the Paper check sheet uses 1920x1080
+// frames where 1 CSS px = 2 Paper px and 1vh = 10.8 Paper px.
+//
+// The page runs as if inside the TV app: a fake window.PM5Android serves
+// the plan and the session files from visual/fixtures/ (frozen copies of
+// plan/today.json and workouts/ on the workout-logs branch), the PM5
+// reports "connected", and the clock is frozen at Thu Dec 17 2026 8:00 PM
+// Central. Prose fonts are pinned to Roboto (what Android's system-ui is)
+// through visual/fonts.conf so shots match between this machine and CI.
+
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+// require() so a global or NODE_PATH playwright works too (CI: npm i playwright).
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = join(HERE, '..');
+const BASE = join(HERE, 'baseline');
+const OUT = join(HERE, 'out');
+export const TV = { width: 960, height: 540, scale: 2 };
+const NOW = '2026-12-17T20:00:00-06:00';
+const MAX_DIFF = 0.002;          // share of pixels allowed to differ (antialiasing noise)
+
+const args = process.argv.slice(2);
+const update = args.includes('--update');
+const only = args.filter(a => !a.startsWith('--'));
+
+// ---- fixtures ----
+const plan = readFileSync(join(HERE, 'fixtures/plan.json'), 'utf8');
+const files = readdirSync(join(HERE, 'fixtures/workouts')).filter(f => f.endsWith('.json')).sort().reverse()
+    .map(f => JSON.parse(readFileSync(join(HERE, 'fixtures/workouts', f), 'utf8')));
+const fileOn = (prefix) => files.find(f => (f.startedAt ?? '').startsWith(prefix)) ?? null;
+
+// ---- the scenes: how to get there from launch ----
+const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
+const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
+export const SCENES = {
+    'setup': async () => {},
+    'finish-compare': async (page) => {
+        await page.evaluate((f) => window.pm5tv.showSaved(f), fileOn('2026-12-18T01'));   // Dec 17 threshold 3x1500m
+    },
+    // Mid-piece: 900m into the first 1500m of the 3x1500m, a touch quick.
+    'race': async (page) => {
+        await page.evaluate(() => {
+            const inj = window.pm5tv.inject;
+            inj({ workoutDuration: 1500, workoutDurationType: 0x80, workoutType: 7, intervalCount: 0 });
+            for (let t = 1; t <= 208; t++) {
+                const pace = 115.4 + Math.sin(t / 9) * 0.6;
+                inj({ elapsedTime: t, distance: t * 500 / 115.6, workoutState: 1, currentPace: pace, strokeRate: 25 + (t % 7 === 0 ? 1 : 0),
+                    heartRate: Math.round(120 + 40 * (1 - Math.exp(-t / 70))), intervalCount: 0, strokeState: 2 });
+            }
+        });
+    },
+    'log-list': toPage(3),
+    'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
+    'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },
+    'plan-home': toPage(4),
+    'plan-targets': async (page) => { await toPage(4)(page); await keys('ArrowRight')(page); },
+};
+
+const settle = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
+
+function serve() {
+    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
+    const srv = createServer((req, res) => {
+        const p = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+        if (!p.startsWith(ROOT) || !existsSync(p)) { res.writeHead(404); res.end(); return; }
+        res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' });
+        res.end(readFileSync(p));
+    });
+    return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
+}
+
+// The TV app's side of the bridge, enough for the pages to render.
+function fakeBridge({ plan, files }) {
+    window.PM5Android = {
+        connect() { setTimeout(() => window.pm5native?.onState('connected', '{"name":"PM5"}'), 0); },
+        disconnect() {}, isConnected: () => true,
+        appVersion: () => 'visual',
+        recentWorkouts: () => files,
+        planFetch() { setTimeout(() => window.ergtvPlanFetched(true, plan, 'fixture', ''), 0); },
+        planSave() {}, saveWorkout() {}, saveDraft() {},
+    };
+}
+
+async function shoot(browser, origin, name) {
+    const ctx = await browser.newContext({ viewport: { width: TV.width, height: TV.height }, deviceScaleFactor: TV.scale, timezoneId: 'America/Chicago', locale: 'en-US' });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(/raw\.githubusercontent\.com/, r => r.abort());
+    await page.addInitScript(fakeBridge, { plan, files: JSON.stringify(files) });
+    await page.goto(`${origin}/tv/index.html?native=1`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => document.querySelector('#strip-status-text')?.textContent === 'PM5 connected');
+    await settle(page);
+    await SCENES[name](page);
+    await page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.opacity = '0'; });
+    await settle(page);
+    const png = await page.screenshot({ animations: 'disabled' });
+    await ctx.close();
+    return png;
+}
+
+// Pixel diff in the browser (no image libraries needed): share of pixels
+// whose colour moved more than a little, plus a red-on-grey diff image.
+async function diff(browser, a, b) {
+    const page = await browser.newPage();
+    const r = await page.evaluate(async ([a, b]) => {
+        const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+        const [ia, ib] = await Promise.all([load(a), load(b)]);
+        if (ia.width !== ib.width || ia.height !== ib.height) return { ratio: 1, size: `${ia.width}x${ia.height} vs ${ib.width}x${ib.height}` };
+        const c = (i) => { const cv = new OffscreenCanvas(i.width, i.height); const x = cv.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height); };
+        const da = c(ia), db = c(ib);
+        const out = new ImageData(ia.width, ia.height);
+        let bad = 0;
+        for (let p = 0; p < da.data.length; p += 4) {
+            const d = Math.max(Math.abs(da.data[p] - db.data[p]), Math.abs(da.data[p + 1] - db.data[p + 1]), Math.abs(da.data[p + 2] - db.data[p + 2]));
+            const g = (da.data[p] + da.data[p + 1] + da.data[p + 2]) / 12;
+            if (d > 48) { bad++; out.data.set([255, 40, 60, 255], p); } else out.data.set([g, g, g, 255], p);
+        }
+        const cv = new OffscreenCanvas(ia.width, ia.height); cv.getContext('2d').putImageData(out, 0, 0);
+        const blob = await cv.convertToBlob({ type: 'image/png' });
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        return { ratio: bad / (da.data.length / 4), png: btoa(s) };
+    }, [`data:image/png;base64,${a.toString('base64')}`, `data:image/png;base64,${b.toString('base64')}`]);
+    await page.close();
+    return r;
+}
+
+async function main() {
+    const names = only.length ? only : Object.keys(SCENES);
+    const unknown = names.filter(n => !SCENES[n]);
+    if (unknown.length) { console.error(`unknown scene: ${unknown.join(', ')}`); process.exit(2); }
+    process.env.FONTCONFIG_FILE = join(HERE, 'fonts.conf');
+    mkdirSync(BASE, { recursive: true }); mkdirSync(OUT, { recursive: true });
+    const srv = await serve();
+    const origin = `http://127.0.0.1:${srv.address().port}`;
+    const browser = await chromium.launch({ env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') } });
+    let failed = 0;
+    try {
+        for (const name of names) {
+            const png = await shoot(browser, origin, name);
+            writeFileSync(join(OUT, `${name}.png`), png);
+            const base = join(BASE, `${name}.png`);
+            if (update || !existsSync(base)) {
+                writeFileSync(base, png);
+                console.log(`${update ? 'updated' : 'new    '} ${name}`);
+                continue;
+            }
+            const r = await diff(browser, readFileSync(base), png);
+            const pct = (r.ratio * 100).toFixed(3);
+            if (r.ratio > MAX_DIFF) {
+                failed++;
+                if (r.png) writeFileSync(join(OUT, `${name}-diff.png`), Buffer.from(r.png, 'base64'));
+                console.log(`CHANGED ${name}: ${r.size ?? `${pct}% of pixels`} (see visual/out/${name}-diff.png)`);
+            } else console.log(`ok      ${name} (${pct}%)`);
+        }
+    } finally {
+        await browser.close();
+        srv.close();
+    }
+    if (failed) {
+        console.log(`\n${failed} scene(s) changed. If the change is intended: node visual/shoot.mjs --update`);
+        process.exit(1);
+    }
+}
+
+main().catch(e => { console.error(e); process.exit(1); });
