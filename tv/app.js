@@ -1174,7 +1174,10 @@ function renderCompare(v) {
     const t = c.today;
     const kind = tvLogic.PRESETS[t.plan?.preset]?.label ?? 'Workout';
     setText($('#cmp-sub'), `${kind} · ${tvLogic.formatClock(t.totals.time)} · ${t.totals.distance.toLocaleString()}m`);
-    const lastName = c.last ? `Last ${tvLogic.PRESETS[c.last.plan?.preset]?.label ?? 'row'} · ${fmtDate(c.last.startedAt)}` : 'No earlier row on the TV';
+    // a same-piece row from another session type is named by its pieces (Last 2×1500m)
+    const lp = c.last?.program, lastShape = lp?.kind === 'distance' && lp.total > 0 ? `${c.last.pieces.length}×${lp.total}m` : null;
+    const lastKind = c.last && c.last.plan?.preset !== t.plan?.preset && lastShape ? lastShape : tvLogic.PRESETS[c.last?.plan?.preset]?.label ?? 'row';
+    const lastName = c.last ? `Last ${lastKind} · ${fmtDate(c.last.startedAt)}` : 'No earlier row on the TV';
     setText($('#cmp-with'), lastName);
     setText($('#cmp-last-h'), c.last ? fmtDate(c.last.startedAt) : '');
     const key = JSON.stringify(c.rows.map(r => [r.key, r.today, r.last, r.change]));
@@ -1194,7 +1197,8 @@ function renderCompare(v) {
     const boat = t.plan?.boat;
     setText($('#cmp-note'), pace?.change === 'easier' && Number.isFinite(boat)
         ? `Pace was ${(pace.today - pace.last).toFixed(1)}s easier on purpose: the boat was set to ${tvLogic.formatPace(boat)}.`
-        : v.rpe ? `RPE ${v.rpe} · ${summaryLogic.rpeWord(v.rpe)} · saved to your Erg TV log ✓` : 'Saved to your Erg TV log ✓');
+        : compareLogic.paceNote(t, c.last) ? compareLogic.paceNote(t, c.last) + (v.rpe ? ` · RPE ${v.rpe}` : '')
+        : (v.rpe ? `RPE ${v.rpe} · ${summaryLogic.rpeWord(v.rpe)} · saved to your Erg TV log ✓` : 'Saved to your Erg TV log ✓'));
     const vd = c.verdict;
     $('#cmp-verdict').dataset.tone = vd?.tone ?? 'same';
     setText($('#cmp-word'), vd?.word ?? (c.last ? 'Logged' : 'First one'));

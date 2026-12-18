@@ -10,9 +10,17 @@ const compareLogic = {
 
     SHORT_SECS: 600,        // rows under 10 min are quick tests, not workouts
 
-    // The most recent earlier session with the same preset (else the same
-    // programme), skipping test rows, the session itself, and short rows
-    // (unless today is short too).
+    // The row to compare with (Kyle, Dec 17 2026: a 3x1500m threshold must
+    // not be judged against a 2x2000m when a 2x1500m exists). Most recent
+    // first within each tier:
+    //   1. same preset and same piece (kind + length)
+    //   2. same piece on another hard day (Dec 2's 2x1500m was logged as
+    //      PM5 only); never a Zone 2 or test row
+    //   3. same preset
+    //   4. same programme
+    // Test rows, the session itself and short rows (unless today is short
+    // too) are skipped.
+    EASY: ['zone2'],
     pickLast(current, files) {
         const t0 = Date.parse(current?.startedAt ?? '') || Infinity;
         const short = f => (f?.totals?.time ?? 0) < compareLogic.SHORT_SECS;
@@ -20,9 +28,89 @@ const compareLogic = {
             && (Date.parse(f.startedAt ?? '') || 0) < t0 && f.pieces?.length
             && (short(current) || !short(f)));
         earlier.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
-        const same = f => f.plan?.preset && f.plan.preset === current.plan?.preset;
+        const preset = current.plan?.preset;
+        const same = f => f.plan?.preset && f.plan.preset === preset;
         const sameProg = f => f.program?.kind === current.program?.kind && f.program?.total === current.program?.total;
-        return earlier.find(same) ?? earlier.find(sameProg) ?? null;
+        const hard = f => !compareLogic.EASY.includes(f.plan?.preset) && f.plan?.preset !== 'test';
+        return earlier.find(f => same(f) && sameProg(f))
+            ?? (hard(current) ? earlier.find(f => hard(f) && sameProg(f)) : null)
+            ?? earlier.find(same) ?? earlier.find(sameProg) ?? null;
+    },
+
+    // Piece length in metres for distance pieces (else null).
+    pieceMetres(s) {
+        if (s?.program?.kind === 'distance' && s.program.total > 0) return s.program.total;
+        const p = (s?.pieces ?? []).filter(x => x.kind === 'distance' && x.total > 0);
+        return p.length ? p[0].total : null;
+    },
+
+    // Total work or rest by more than this share changes what slower or
+    // faster means.
+    VOLUME_STEP: 0.1,
+    REST_STEP: 0.15,
+
+    restSecs(s) {
+        return s?.program?.rest > 0 ? s.program.rest : null;
+    },
+
+    // Pace on a hard day, fairly (Kyle, Dec 17 2026):
+    //   - different piece length: shown, not scored ('other pieces')
+    //   - slower over clearly more work: 'more work'; slower on clearly
+    //     shorter rests: 'less rest'; faster over clearly less work:
+    //     'less work' (none of these are scored)
+    //   - the same pace over clearly more work counts as better
+    // 'better' | 'worse' | 'same' | 'more work' | 'less rest' | 'less work' | 'other pieces' | null
+    paceChange(today, last) {
+        const p = today?.totals?.avgPace, pl = last?.totals?.avgPace;
+        if (!Number.isFinite(p) || !Number.isFinite(pl)) return null;
+        const mt = compareLogic.pieceMetres(today), ml = compareLogic.pieceMetres(last);
+        if (mt && ml && mt !== ml) return 'other pieces';
+        const j = compareLogic.judge(p, pl, { lowerBetter: true, same: 0.3 });
+        const vol = (today?.totals?.distance ?? 0) / (last?.totals?.distance || NaN);
+        const rest = (compareLogic.restSecs(today) ?? NaN) / (compareLogic.restSecs(last) ?? NaN);
+        if (j === 'worse' && vol >= 1 + compareLogic.VOLUME_STEP) return 'more work';
+        if (j === 'worse' && rest <= 1 - compareLogic.REST_STEP) return 'less rest';
+        if (j === 'better' && vol <= 1 - compareLogic.VOLUME_STEP) return 'less work';
+        if (j === 'same' && vol >= 1 + compareLogic.VOLUME_STEP) return 'better';    // same pace, more work
+        return j;
+    },
+
+    // One line for the Finish page when the pieces, the volume or the rest differed.
+    paceNote(today, last) {
+        if (!today || !last) return null;
+        const shape = s => {
+            const m = compareLogic.pieceMetres(s), n = s.pieces?.length ?? 0, r = compareLogic.restSecs(s);
+            return m && n ? `${n}×${m}m${r ? `/${Math.floor(r / 60)}:${String(Math.round(r % 60)).padStart(2, '0')}r` : ''}` : null;
+        };
+        const st = shape(today), sl = shape(last);
+        const dt = today.totals?.distance, dl = last.totals?.distance;
+        const parts = [];
+        if (st && sl && st !== sl) parts.push(`${st} today vs ${sl}`);
+        if (dt > 0 && dl > 0 && Math.abs(dt / dl - 1) >= compareLogic.VOLUME_STEP) {
+            parts.push(`${dt.toLocaleString('en-US')}m vs ${dl.toLocaleString('en-US')}m of work`);
+        }
+        return parts.length ? parts.join(' · ') : null;
+    },
+
+    // Same piece length but a different number of pieces (3x1500m after
+    // 2x1500m): heart rate and spread build piece by piece, so those rows
+    // use only the pieces both rows have. Returns { today, last, k } with
+    // trimmed copies, or null when no trimming applies.
+    matched(today, last) {
+        const mt = compareLogic.pieceMetres(today), ml = compareLogic.pieceMetres(last);
+        const nt = today?.pieces?.length ?? 0, nl = last?.pieces?.length ?? 0;
+        if (!mt || mt !== ml || nt === nl || !nt || !nl) return null;
+        const k = Math.min(nt, nl);
+        const trim = (s) => {
+            const pieces = s.pieces.slice(0, k);
+            const distance = pieces.reduce((a, p) => a + (p.distance ?? 0), 0);
+            const time = pieces.reduce((a, p) => a + (p.time ?? 0), 0);
+            const avgs = pieces.map(p => p.avgPace).filter(Number.isFinite);
+            return { ...s, pieces, totals: { ...s.totals, distance, time,
+                avgPace: distance > 0 ? Math.round((time * 500 / distance) * 10) / 10 : s.totals?.avgPace,
+                spread: avgs.length > 1 ? Math.round((Math.max(...avgs) - Math.min(...avgs)) * 10) / 10 : null } };
+        };
+        return { today: trim(today), last: trim(last), k };
     },
 
     // [{ min, hr }] across the whole workout. Strokes give one point per
@@ -135,7 +223,7 @@ const compareLogic = {
     // 'better' | 'worse' | 'same' | null. lowerBetter: smaller is better.
     judge(today, last, { lowerBetter = false, same = 0 } = {}) {
         if (!Number.isFinite(today) || !Number.isFinite(last)) return null;
-        if (Math.abs(today - last) <= same) return 'same';
+        if (Math.abs(today - last) <= same + 1e-9) return 'same';
         return (today < last) === lowerBetter ? 'better' : 'worse';
     },
 
@@ -167,18 +255,23 @@ const compareLogic = {
             const ml = last ? compareLogic.zoneMinutes(last, zone[0], zone[1]) : null;
             const share = x => x && x.total > 0 ? x.inZone / x.total : NaN;
             rows.push({ key: 'zone', label: 'Minutes in Zone 2', today: m, last: ml, change: ml ? compareLogic.judge(share(m), share(ml), { same: 0.03 }) : null });
-        } else {
-            const sp = today?.totals?.spread, spl = last?.totals?.spread;
-            rows.push({ key: 'spread', label: 'Spread between pieces', today: sp, last: spl, change: compareLogic.judge(sp, spl, { lowerBetter: true, same: 0.2 }) });
-            const hr = compareLogic.avgHr(today), hrl = last ? compareLogic.avgHr(last) : NaN;
-            rows.push({ key: 'hr', label: 'Avg heart rate', today: Number.isFinite(hr) ? Math.round(hr) : null, last: Number.isFinite(hrl) ? Math.round(hrl) : null, change: null });
         }
-        const w = compareLogic.wattsPerBeat(today), wl = last ? compareLogic.wattsPerBeat(last) : null;
-        rows.push({ key: 'wpb', label: 'Watts per heartbeat', today: w, last: wl, change: compareLogic.judge(w, wl, { same: compareLogic.SAME_WPB }) });
+        // hard days with more or fewer of the same piece: like for like
+        const m = !z2 && last ? compareLogic.matched(today, last) : null;
+        const a = m?.today ?? today, b = m?.last ?? last;
+        const tag = m ? ` · ${m.k === 1 ? 'piece 1' : `pieces 1–${m.k}`}` : '';
+        if (!z2) {
+            const sp = a?.totals?.spread, spl = b?.totals?.spread;
+            rows.push({ key: 'spread', label: `Spread between pieces${tag}`, today: sp, last: spl, change: compareLogic.judge(sp, spl, { lowerBetter: true, same: 0.2 }) });
+            const hr = compareLogic.avgHr(a), hrl = b ? compareLogic.avgHr(b) : NaN;
+            rows.push({ key: 'hr', label: `Avg heart rate${tag}`, today: Number.isFinite(hr) ? Math.round(hr) : null, last: Number.isFinite(hrl) ? Math.round(hrl) : null, change: null });
+        }
+        const w = compareLogic.wattsPerBeat(a), wl = b ? compareLogic.wattsPerBeat(b) : null;
+        rows.push({ key: 'wpb', label: `Watts per heartbeat${tag}`, today: w, last: wl, change: compareLogic.judge(w, wl, { same: compareLogic.SAME_WPB }) });
         const p = today?.totals?.avgPace, pl = last?.totals?.avgPace;
         // Zone 2 pace follows the boat, so it's labelled, not scored.
         const pc = Number.isFinite(p) && Number.isFinite(pl) ? (Math.abs(p - pl) < 0.3 ? 'same' : p > pl ? 'easier' : 'faster') : null;
-        rows.push({ key: 'pace', label: 'Avg pace', today: p, last: pl, change: z2 ? pc : compareLogic.judge(p, pl, { lowerBetter: true, same: 0.3 }) });
+        rows.push({ key: 'pace', label: 'Avg pace', today: p, last: pl, change: z2 ? pc : compareLogic.paceChange(today, last) });
         return rows;
     },
 

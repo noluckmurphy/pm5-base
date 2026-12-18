@@ -83,3 +83,49 @@ test('HR bands: Zone 2 and Zone 5 on every session type', () => {
     assert.deepEqual(C.hrBands('max').map(b => [b.lo, b.hi]), [[127, 139], C.ZONE5]);
     assert.deepEqual(C.hrBands('threshold', { zone2: [124, 137], zone5: { lo: 168, hi: 182 } }).map(b => [b.lo, b.hi]), [[124, 137], [168, 182]]);
 });
+
+// Kyle, Dec 17 2026: 3x1500m threshold was judged against Dec 8's 2x2000m
+// and called WORSE on pace, despite a whole extra 1500m.
+const dec17 = req('./fixtures/2026-12-17-1931-threshold-3x1500m.json');
+const dec8 = req('./fixtures/2026-12-08-1538-threshold-2x2000m.json');
+const dec5 = req('./fixtures/2026-12-05-1302-max-4x500m.json');
+const dec2 = req('./fixtures/2026-12-02-1417-free-2x1500m.json');     // a threshold-pace 2x1500m logged as PM5 only
+
+test('vs last prefers the same piece length, even across presets', () => {
+    assert.equal(C.pickLast(dec17, [dec2, dec5, dec8]), dec2);
+    // with no same-length row it falls back to the last threshold
+    assert.equal(C.pickLast(dec17, [dec5, dec8]), dec8);
+    // Zone 2 never borrows a hard day, and a hard day never borrows Zone 2
+    const z2 = { ...dec2, plan: { preset: 'zone2' } };
+    assert.equal(C.pickLast(dec17, [z2, dec8]), dec8);
+});
+
+test('3x1500m vs 2x1500m: HR and spread on the shared pieces, pace counts the extra work', () => {
+    const rows = C.rows(dec17, dec2, [125, 136]);
+    const by = Object.fromEntries(rows.map(r => [r.key, r]));
+    assert.equal(by.spread.label, 'Spread between pieces · pieces 1–2');
+    assert.equal(by.spread.today, 0.1);
+    assert.equal(by.spread.change, 'same');
+    assert.equal(by.hr.today, 152);
+    assert.equal(by.pace.today, 115.6);
+    assert.equal(by.pace.change, 'better');
+    assert.equal(C.verdict(rows).word, 'Holding steady');
+    assert.equal(C.paceNote(dec17, dec2), '3×1500m/4:00r today vs 2×1500m/5:00r · 4,500m vs 3,000m of work');
+});
+
+test('3x1500m vs 2x2000m: a different piece length shows pace but does not score it', () => {
+    assert.equal(C.paceChange(dec17, dec8), 'other pieces');
+    const by = Object.fromEntries(C.rows(dec17, dec8, [125, 136]).map(r => [r.key, r]));
+    assert.equal(by.pace.change, 'other pieces');
+    assert.equal(by.wpb.change, 'same');
+    assert.equal(C.paceNote(dec17, dec8), '3×1500m/4:00r today vs 2×2000m/5:00r · 4,500m vs 4,000m of work');
+});
+
+test('pace change: same pace over clearly more work is better; faster over less is labelled', () => {
+    const base = { program: { kind: 'distance', total: 1500 }, totals: { avgPace: 116, distance: 3000 } };
+    assert.equal(C.paceChange({ ...base, totals: { avgPace: 116, distance: 4500 } }, base), 'better');
+    assert.equal(C.paceChange({ ...base, totals: { avgPace: 114, distance: 1500 } }, base), 'less work');
+    assert.equal(C.paceChange({ ...base, totals: { avgPace: 117, distance: 3000 } }, base), 'worse');
+    const shortRest = { ...base, program: { ...base.program, rest: 180 }, totals: { avgPace: 117, distance: 3000 } };
+    assert.equal(C.paceChange(shortRest, { ...base, program: { ...base.program, rest: 300 } }), 'less rest');
+});

@@ -374,7 +374,7 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 .cmp-row .td[data-k="creep"] { color: var(--way-slow); }
 .cmp-row .td[data-k="pace"] { color: var(--fast); }
 .ch[data-c="better"] { color: var(--on); } .ch[data-c="worse"] { color: var(--way-slow); }
-.ch[data-c="easier"], .ch[data-c="faster"] { color: #c7d2e4; }
+.ch[data-c="easier"], .ch[data-c="faster"], .ch[data-c="more work"], .ch[data-c="less work"], .ch[data-c="less rest"], .ch[data-c="other pieces"] { color: #c7d2e4; }
 #cmp-note { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cmp-verdict { justify-content: flex-start; padding-top: 3.4vh; box-shadow: inset .9vmin 0 0 var(--muted); }
 #cmp-verdict[data-tone="better"] { box-shadow: inset .9vmin 0 0 var(--on); } #cmp-verdict[data-tone="better"] #cmp-word { color: var(--on); }
