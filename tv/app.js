@@ -742,6 +742,7 @@ function render() {
         renderBreakdown(t, hasTarget);
         renderLive(t, hasTarget);
         renderCoach(t);
+        renderZone2(t, chunk);
     } else if (nav.page === 'setup') {
         renderSetup(t, hasTarget, chunk, diff);
         renderWods(t);
@@ -752,6 +753,209 @@ function render() {
     } else {
         renderFinish();
     }
+}
+
+// ---------- Zone 2 views (zone2.js) ----------
+// Kyle, Dec 15 2026: long Zone 2 rows get Channel, Bullseye and Rhythm
+// views, switched with ← →. Only Zone 2 and PM5 only (Just Row) unlock them;
+// every other session type always shows the numbers.
+let z2View = zone2Logic.VIEWS.includes(saved.z2View) ? saved.z2View : 'numbers';
+let z2Best = saved.z2Best && typeof saved.z2Best === 'object' ? { ...saved.z2Best } : {};   // { bullseye, rhythm } records
+let z2RecordAtStart = null;       // the records before this session (shown as "Zone 2 record")
+const z2Cache = { key: null, be: null, rh: null };
+
+function z2Scores(t) {
+    const entries = session.strokes.entries;
+    const band = hrZone2();
+    const key = `${session.gen}:${entries.length}:${t.preset}:${t.boat}:${band.join('-')}`;
+    if (z2Cache.key !== key) {
+        const fixed = zone2Logic.target(t, []);
+        const targetFor = fixed.auto || !Number.isFinite(fixed.rate) ? (st) => zone2Logic.target(t, st) : fixed;
+        z2Cache.key = key;
+        z2Cache.be = zone2Logic.bullseye(entries, band, targetFor);
+        z2Cache.be.target = typeof targetFor === 'function' ? targetFor(zone2Logic.strokes(entries)) : fixed;
+        z2Cache.rh = zone2Logic.rhythm(entries, band);
+        if (!z2RecordAtStart || z2RecordAtStart.gen !== session.gen) z2RecordAtStart = { gen: session.gen, ...z2Best };
+        const r = zone2Logic.records(z2Best, { bullseye: z2Cache.be.best, rhythm: z2Cache.rh.best });
+        if (r.changed) { z2Best = r.records; saved.z2Best = z2Best; persist(); }
+    }
+    return { be: z2Cache.be, rh: z2Cache.rh };
+}
+
+function renderZone2(t, chunk) {
+    const view = zone2Logic.shown(z2View, t.preset);
+    const board = $('#board');
+    if (board.dataset.view !== view) board.dataset.view = view;
+    const box = $('#z2');
+    box.hidden = view === 'numbers';
+    if (view === 'numbers') return;
+    box.dataset.view = view;
+    for (const tab of box.querySelectorAll('.z2-tabs span')) tab.classList.toggle('on', tab.dataset.v === view);
+
+    const s = state;
+    const band = hrZone2();
+    const resting = tvLogic.isRest(s.workoutState) || tracker.finished;
+    setText($('#z2-type'), t.preset === 'free' ? 'Just Row' : (t.label ?? 'Zone 2'));
+    setText($('#z2-band'), `HR ${band.join('–')}` + (Number.isFinite(t.rateLo) ? ` · r${t.rateLo}–${t.rateHi}` : ''));
+    setText($('#z2-pace'), tvLogic.formatPace(s.currentPace ?? s.pace));
+    const rate = s.strokeRate ?? s.cadence;
+    $('.z2-num.rate').dataset.status = resting ? 'none' : tvLogic.rateStatus(rate, t.rateLo, t.rateHi);
+    setText($('#z2-rate'), !resting && rate > 0 ? String(rate) : '--');
+    const zone = tvLogic.hrZone(s.heartRate, hrBounds);
+    $('.z2-num.hr').dataset.zone = String(zone);
+    setText($('#z2-hr'), zone ? String(s.heartRate) : '--');
+    setText($('#z2-time'), tvLogic.formatClock(Math.floor(s.elapsedTime ?? 0)));
+    setText($('#z2-time-of'), chunk?.kind === 'time' && chunk.total > 0 ? `of ${tvLogic.formatClock(chunk.total)}` : '');
+    setText($('#z2-dist'), Number.isFinite(s.distance) ? Math.floor(s.distance).toLocaleString() : '0');
+
+    const hr = s.heartRate > 0 && s.heartRate < 255 ? s.heartRate : null;
+    const paused = hr !== null && hr > band[1];
+    $('#z2-paused').hidden = !paused || resting;
+    if (paused) $('#z2-paused').innerHTML = `HR ${hr} · over ${band[1]}<small>Scoring paused · ease off to get back in the channel</small>`;
+
+    if (view === 'channel') renderChannel(band);
+    else if (view === 'bullseye') renderBullseye(t);
+    else renderRhythm(t);
+}
+
+const fmtMinSec = (secs) => tvLogic.formatClock(Math.max(0, Math.floor(secs)));
+
+function renderChannel(band) {
+    const [lo, hi] = band;
+    const t0 = session.strokes._t0;
+    const live = t0 !== null && !tracker.finished && !session.finishedAt;
+    const ch = zone2Logic.channel(session.strokes.entries, band, live ? (Date.now() - t0) / 1000 : undefined);
+    const last = ch.pts[ch.pts.length - 1];
+    const now = live ? (Date.now() - t0) / 1000 : (last?.at ?? 0);
+
+    setText($('#ch-streak'), ch.warmup ? '—' : fmtMinSec(ch.streakSecs));
+    setText($('#ch-gates'), ch.warmup ? `Scoring starts in ${fmtMinSec(ch.warmupLeft)}` : `${ch.streakGates} clean gate${ch.streakGates === 1 ? '' : 's'} in a row`);
+    setText($('#ch-pct'), ch.pct === null ? '—' : `${ch.pct}%`);
+    setText($('#ch-bumps'), String(ch.bumps.length));
+    $('#ch-note').innerHTML = `Keep your heart rate between the banks, <b>${lo}–${hi}</b>. Every minute is a gate: it scores when that minute's average HR is inside. The first 8 minutes are warm-up and don't count.`;
+
+    const svg = $('#ch-svg');
+    const { W, H } = svgSize(svg);
+    svg.replaceChildren();
+    const pad = { l: 64, r: 18, t: 34, b: 36 };
+    const span = 20 * 60, ahead = 3 * 60;
+    const x1 = Math.max(span - ahead, now + ahead), x0 = x1 - span;
+    const yLo = lo - 14, yHi = hi + 14;
+    const X = (a) => pad.l + ((a - x0) / span) * (W - pad.l - pad.r);
+    const Y = (v) => pad.t + (1 - (Math.min(yHi, Math.max(yLo, v)) - yLo) / (yHi - yLo)) * (H - pad.t - pad.b);
+    const W0 = zone2Logic.WARMUP_SECS;
+    // banks
+    svg.append(svgEl('rect', { x: pad.l, y: Y(hi), width: W - pad.l - pad.r, height: Y(lo) - Y(hi), fill: 'rgba(52,209,127,.16)' }));
+    for (const v of [hi, lo]) {
+        svg.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: '#34d17f', 'stroke-width': 3 }));
+        svg.append(svgEl('text', { x: pad.l - 10, y: Y(v) + 8, 'text-anchor': 'end', fill: '#34d17f', 'font-size': 24 }, String(v)));
+    }
+    // warm-up
+    if (x0 < W0) {
+        const wx = Math.min(X(W0), W - pad.r);
+        svg.append(svgEl('rect', { x: pad.l, y: pad.t, width: Math.max(0, wx - pad.l), height: H - pad.t - pad.b, fill: 'rgba(154,168,192,.10)' }));
+        svg.append(svgEl('text', { x: pad.l + 12, y: pad.t + 26, fill: '#9aa8c0', 'font-size': 20, 'letter-spacing': '2' }, 'WARM-UP · NOT SCORED'));
+    }
+    // gates
+    const gates = new Map(ch.gates.map(g => [g.min, g]));
+    for (let m = Math.ceil(x0 / 60); m * 60 <= x1; m++) {
+        if (m * 60 <= W0) continue;
+        const g = gates.get(m);
+        const future = m * 60 > now;
+        const col = future ? '#f2d13a' : g ? (g.ok ? 'rgba(52,209,127,.55)' : '#ff5b5b') : 'rgba(154,168,192,.25)';
+        svg.append(svgEl('line', { x1: X(m * 60), x2: X(m * 60), y1: Y(hi) - 16, y2: Y(lo) + 16, stroke: col, 'stroke-width': future ? 3 : 2, 'stroke-dasharray': future ? '8 6' : '' }));
+        if (future || (m % 5 === 0 && m * 60 < now - 90)) svg.append(svgEl('text', { x: X(m * 60), y: H - 8, 'text-anchor': 'middle', fill: future ? '#f2d13a' : '#9aa8c0', 'font-size': 20 }, `${m}′`));
+    }
+    // trace
+    const pts = ch.pts.filter(p => p.at >= x0 - 10);
+    if (pts.length > 1) {
+        svg.append(svgEl('polyline', { points: pts.map(p => `${X(p.at).toFixed(1)},${Y(p.hr).toFixed(1)}`).join(' '), fill: 'none', stroke: '#f5f7fa', 'stroke-width': 4, 'stroke-linejoin': 'round' }));
+    }
+    for (const b of ch.bumps.filter(b => b.at >= x0)) {
+        svg.append(svgEl('circle', { cx: X(b.at), cy: Y(b.hr), r: 8, fill: '#ff5b5b' }));
+        svg.append(svgEl('text', { x: X(b.at), y: b.side === 'high' ? Y(b.hr) - 16 : Y(b.hr) + 30, 'text-anchor': 'middle', fill: '#ff5b5b', 'font-size': 20 }, `BUMP · ${fmtMinSec(b.at)}`));
+    }
+    if (last) {
+        const lx = X(last.at), ly = Y(last.hr);
+        svg.append(svgEl('circle', { cx: lx, cy: ly, r: 10, fill: last.in ? '#34d17f' : '#ff5b5b', stroke: '#061229', 'stroke-width': 3 }));
+        svg.append(svgEl('text', { x: lx - 18, y: ly + 42, 'text-anchor': 'end', fill: '#f5f7fa', 'font-size': 26, stroke: '#0a1a36', 'stroke-width': 8, 'paint-order': 'stroke' }, `YOU · ${last.hr}`));
+    }
+}
+
+function renderBullseye(t) {
+    const { be } = z2Scores(t);
+    const rec = z2RecordAtStart?.bullseye ?? 0;
+    setText($('#be-streak'), String(be.streak));
+    setText($('#be-best'), String(be.best));
+    setText($('#be-record'), String(Math.max(rec, be.best)));
+    setText($('#be-score'), be.score.toLocaleString());
+    const tg = be.target;
+    const what = tg && tg.watts > 0 && Number.isFinite(tg.rate)
+        ? `<b>Target: ${tg.watts} W at ${tg.rate} spm</b> (${tg.auto ? 'your last 30 strokes' : `your ${tvLogic.formatPace(tg.pace)} boat`}).`
+        : '<b>Target:</b> a few strokes first.';
+    $('#be-target').innerHTML = `${what} Every stroke is a dot: up is more power, right is a faster rate. Rings score 5, 3, 2 and 1. A stroke outside the 3 ring ends the streak.`;
+
+    const svg = $('#be-svg');
+    svg.replaceChildren();
+    const R = 125;   // px per ring unit (radius 2 = 250)
+    const fills = ['rgba(154,168,192,.08)', 'rgba(154,168,192,.14)', 'rgba(52,209,127,.18)', 'rgba(52,209,127,.38)'];
+    [...zone2Logic.RINGS].reverse().forEach(([r, pts], i) => {
+        svg.append(svgEl('circle', { cx: 0, cy: 0, r: r * R, fill: fills[i], stroke: r === 1 ? '#34d17f' : 'rgba(154,168,192,.35)', 'stroke-width': r === 1 ? 3 : 2 }));
+        svg.append(svgEl('text', { x: 0, y: -r * R + 26, 'text-anchor': 'middle', fill: '#9aa8c0', 'font-size': 20 }, String(pts)));
+    });
+    svg.append(svgEl('line', { x1: -270, x2: 270, y1: 0, y2: 0, stroke: 'rgba(154,168,192,.25)', 'stroke-width': 1.5 }));
+    svg.append(svgEl('line', { y1: -270, y2: 270, x1: 0, x2: 0, stroke: 'rgba(154,168,192,.25)', 'stroke-width': 1.5 }));
+    const lbl = (x, y, text, anchor = 'middle') => svg.append(svgEl('text', { x, y, 'text-anchor': anchor, fill: '#9aa8c0', 'font-size': 18, 'letter-spacing': '2' }, text));
+    lbl(0, -278, 'MORE POWER'); lbl(0, 294, 'LESS POWER'); lbl(-326, 6, 'SLOWER', 'start'); lbl(326, 6, 'FASTER', 'end');
+    const clamp = (v) => Math.max(-2.1, Math.min(2.1, v));
+    be.dots.forEach((d, i) => {
+        const lastDot = i === be.dots.length - 1;
+        const col = d.keeps ? '#34d17f' : '#ffb020';
+        svg.append(svgEl('circle', { cx: clamp(d.x) * R, cy: -clamp(d.y) * R, r: lastDot ? 16 : 9, fill: lastDot ? '#f5f7fa' : col, 'fill-opacity': lastDot ? 1 : 0.35 + 0.6 * (i / be.dots.length), stroke: lastDot ? col : 'none', 'stroke-width': 5 }));
+    });
+}
+
+const RH_WORDS = { rushed: 'Rushed', slow: 'Slow slide', short: 'Short', long: 'Long', paused: 'HR high', warmup: 'Settling' };
+function renderRhythm(t) {
+    const { rh } = z2Scores(t);
+    const rec = z2RecordAtStart?.rhythm ?? 0;
+    setText($('#rh-streak'), String(rh.streak));
+    setText($('#rh-best'), `best tonight ${rh.best} · record ${Math.max(rec, rh.best)}`);
+    const l = rh.last;
+    setText($('#rh-ratio'), l ? `1:${l.ratio.toFixed(1)}` : '—');
+    setText($('#rh-drive'), l ? `${l.drive.toFixed(2)}s` : '—');
+    setText($('#rh-len'), l ? `${l.len.toFixed(2)} m` : '—');
+    $('#rh-note').innerHTML = rh.ref
+        ? `Your swing tonight: <b>1:${rh.ref.ratio.toFixed(1)}</b>, <b>${rh.ref.len.toFixed(2)} m</b>. A stroke is smooth when the next catch lands in the green zone and the drive length stays within one step.`
+        : 'Row a few strokes: the swing to match is your own last 20.';
+
+    const svg = $('#rh-svg');
+    const { W, H } = svgSize(svg);
+    svg.replaceChildren();
+    const pad = { l: 24, r: 210, t: 10, b: 34 };
+    const maxU = 4.2;                       // drive = 1 unit, recovery = ratio units
+    const X = (u) => pad.l + (u / maxU) * (W - pad.l - pad.r);
+    const rows = 12, rowH = (H - pad.t - pad.b) / rows;
+    if (rh.ref) {
+        const a = X(1 + rh.ref.ratio - zone2Logic.RATIO_TOL), b = X(1 + rh.ref.ratio + zone2Logic.RATIO_TOL);
+        svg.append(svgEl('rect', { x: a, y: pad.t, width: b - a, height: H - pad.t - pad.b, fill: 'rgba(52,209,127,.18)' }));
+        svg.append(svgEl('text', { x: (a + b) / 2, y: H - 8, 'text-anchor': 'middle', fill: '#34d17f', 'font-size': 20, 'letter-spacing': '2' }, 'NEXT CATCH'));
+    }
+    svg.append(svgEl('line', { x1: X(0), x2: X(0), y1: pad.t, y2: H - pad.b, stroke: '#f5f7fa', 'stroke-width': 3 }));
+    svg.append(svgEl('text', { x: X(0), y: H - 8, fill: '#9aa8c0', 'font-size': 20, 'letter-spacing': '2' }, 'CATCH'));
+    svg.append(svgEl('text', { x: X(1) + 6, y: H - 8, fill: '#5cc8ff', 'font-size': 20, 'letter-spacing': '2' }, 'FINISH'));
+    const bars = rh.bars;
+    bars.forEach((b, i) => {
+        const y = pad.t + (rows - bars.length + i) * rowH + rowH * 0.18, h = rowH * 0.64;
+        const bad = !['smooth', 'warmup'].includes(b.verdict);
+        const lastBar = i === bars.length - 1;
+        const op = lastBar ? 1 : 0.45 + 0.45 * (i / bars.length);
+        svg.append(svgEl('rect', { x: X(0), y, width: X(1) - X(0), height: h, fill: '#5cc8ff', 'fill-opacity': op }));
+        svg.append(svgEl('rect', { x: X(1) + 2, y, width: Math.max(0, X(1 + Math.min(b.ratio, maxU - 1)) - X(1) - 2), height: h, fill: bad ? '#ffb020' : '#9aa8c0', 'fill-opacity': op * (bad ? 1 : 0.6) }));
+        const word = b.verdict === 'smooth' ? `1:${b.ratio.toFixed(1)}` : RH_WORDS[b.verdict];
+        svg.append(svgEl('text', { x: W - pad.r + 14, y: y + h * 0.78, fill: bad ? '#ffb020' : lastBar ? '#f5f7fa' : '#9aa8c0', 'font-size': Math.min(26, h * 0.95) },
+            lastBar && bad && b.verdict !== 'paused' ? `${word.toUpperCase()} · RESET` : word));
+    });
 }
 
 // ---------- pages and the strip (nav.js) ----------
@@ -1776,6 +1980,22 @@ function onSetupKey(e) {
 
 // Race: the boat between pieces, coaching cards in a long rest.
 function onRaceKey(e) {
+    const side = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+    // Zone 2 and Just Row: ← → switch views, even while rowing (coaching
+    // cards keep ← → while they're up).
+    if (side && !coach.shown && zone2Logic.unlocked(target().preset)) {
+        z2View = zone2Logic.step(zone2Logic.shown(z2View, target().preset), e.key === 'ArrowRight' ? 1 : -1);
+        saved.z2View = z2View;
+        persist();
+        toast(zone2Logic.NAMES[z2View]);
+        queueRender(); e.preventDefault(); return;
+    }
+    // Everything else is locked to the numbers, so a bumped remote can't
+    // turn a threshold piece or the 2k into a game.
+    if (side && !coach.shown && phaseNow() !== 'setup') {
+        toast(`Views locked · ${target().label ?? 'this session'}`);
+        e.preventDefault(); return;
+    }
     if (e.key.startsWith('Arrow') && arrowsLocked(e.key)) {
         toast('Remote locked while rowing. Change it in the rest.');
         e.preventDefault();
@@ -1796,7 +2016,6 @@ function onRaceKey(e) {
         case 'ArrowRight':
             // before the first stroke only; the session type lives on Setup
             if (phaseNow() === 'setup') changePreset(e.key === 'ArrowRight' ? 1 : -1);
-            else toast('Session type is on Setup');
             break;
         case 'ArrowUp': moveBoat(-1, e); break;
         case 'ArrowDown': moveBoat(1, e); break;
@@ -1846,4 +2065,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Console/test hook: pm5tv.inject({ elapsedTime: 10, distance: 45 })
-window.pm5tv = { inject: data => onData({ data }), reset: resetSession, tracker };
+window.pm5tv = { inject: data => onData({ data }), reset: resetSession, tracker, session: () => session, render: queueRender };
