@@ -491,6 +491,45 @@
       "label": "Rest, or upper body"
     },
     "2026-12-22": {
+      "kind": "rest",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Legs",
+      "sub": "lifting (Kyle) · no erg",
+      "short": "rest",
+      "label": "Legs (lifting), no erg"
+    },
+    "2026-12-23": {
+      "kind": "row",
+      "preset": "zone2",
+      "fast": 128,
+      "slow": 135,
+      "rateLo": 18,
+      "rateHi": 20,
+      "title": "Zone 2 · 30′",
+      "sub": "HR 125–137 · r18–20 · day after legs",
+      "short": "Z2",
+      "label": "Zone 2, 30 min (day after legs)",
+      "warmup": {
+        "min": 5,
+        "text": "Very easy, let HR settle"
+      },
+      "main": {
+        "text": "30′ steady, HR 125–137. Talk in full sentences"
+      },
+      "cooldown": {
+        "min": 3,
+        "text": "Easy"
+      },
+      "notes": [
+        "Day after legs: if HR runs high at your usual pace, slow the pace, not the rate.",
+        "If HR passes 137, ease off."
+      ]
+    },
+    "2026-12-24": {
       "kind": "row",
       "preset": "threshold",
       "title": "Threshold · 2×2000m",
@@ -521,37 +560,24 @@
         "text": "Easy, HR under 125"
       },
       "notes": [
+        "48h after legs. If legs feel heavy in the warm-up, hold the slow end and don't chase.",
         "Dec 8 was 1:54.6 at 5:00r.",
         "Last piece may descend up to 1s. Qualifying is 0.4s under the fast end at RPE ≤7."
       ]
     },
-    "2026-12-23": {
-      "kind": "row",
+    "2026-12-25": {
+      "kind": "rest",
       "preset": "zone2",
       "fast": 128,
       "slow": 135,
       "rateLo": 18,
       "rateHi": 20,
-      "title": "Zone 2 · 30′",
-      "sub": "HR 125–137 · r18–20",
-      "short": "Z2",
-      "label": "Zone 2, 30 min",
-      "warmup": {
-        "min": 5,
-        "text": "Very easy, let HR settle"
-      },
-      "main": {
-        "text": "30′ steady, HR 125–137. Talk in full sentences"
-      },
-      "cooldown": {
-        "min": 3,
-        "text": "Easy"
-      },
-      "notes": [
-        "If HR passes 137, ease the pace, not the rate."
-      ]
+      "title": "Christmas",
+      "sub": "rest",
+      "short": "rest",
+      "label": "Christmas, rest"
     },
-    "2026-12-24": {
+    "2026-12-26": {
       "kind": "row",
       "preset": "max",
       "title": "Race pace · 3×750m",
@@ -587,19 +613,7 @@
         "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
-    "2026-12-25": {
-      "kind": "rest",
-      "preset": "zone2",
-      "fast": 128,
-      "slow": 135,
-      "rateLo": 18,
-      "rateHi": 20,
-      "title": "Christmas",
-      "sub": "rest",
-      "short": "rest",
-      "label": "Christmas, rest"
-    },
-    "2026-12-26": {
+    "2026-12-27": {
       "kind": "row",
       "preset": "zone2",
       "fast": 128,
@@ -624,18 +638,6 @@
       "notes": [
         "If HR passes 137, ease the pace, not the rate."
       ]
-    },
-    "2026-12-27": {
-      "kind": "rest",
-      "preset": "zone2",
-      "fast": 128,
-      "slow": 135,
-      "rateLo": 18,
-      "rateHi": 20,
-      "title": "Rest",
-      "sub": "or upper body",
-      "short": "rest",
-      "label": "Rest, or upper body"
     },
     "2026-12-28": {
       "kind": "rest",
@@ -2009,6 +2011,11 @@
       "at": "2026-12-22T01:40:00Z",
       "by": "claude",
       "summary": "Dec 19 race pace 4×500m and Dec 20 Zone 2 45′ missed for travel, unscored"
+    },
+    {
+      "at": "2026-12-22T01:45:00Z",
+      "by": "claude",
+      "summary": "Kyle's reshuffle after travel: Tue legs, Wed Z2 30′, Thu Dec 24 threshold 2×2000m, Fri rest, Sat Dec 26 race pace 3×750m, Sun Dec 27 long Z2 45′"
     }
   ],
   "updatedBy": "claude"
