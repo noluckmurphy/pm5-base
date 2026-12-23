@@ -1826,12 +1826,12 @@
       "avg": 133.8,
       "verdict": "in band",
       "tone": "good",
-      "note": "Day after legs. 2:13.8 at r20 (599 strokes = 20/min; the r23 on the PM5 photo was a moment, not the row). HR avg 132, max 137, drifting 133→136 from 12 min on. Sprint finish 2:10.2 in the last 3 min.",
+      "note": "Day after legs. 2:13.8 at r20 (599 strokes in 30′; the r23 on the PM5 photo was a moment near the end). HR drifted 133→136 from 12 min and stayed at or under 138 until a 1:53 sprint in the last 40s took it to 146. RPE 4.",
       "rpe": 4,
       "hr": 132,
       "hrRange": [
         114,
-        137
+        146
       ],
       "splits": [
         133.1,
