@@ -1816,6 +1816,37 @@
       "rates": "25 / 25 / 25",
       "spread": 0.6,
       "file": "2026-12-17-1931-threshold-3x1500m.json"
+    },
+    {
+      "date": "2026-12-23",
+      "type": "zone2",
+      "title": "Zone 2 · 30:00",
+      "workout": "30:00",
+      "detail": "6,725m",
+      "avg": 133.8,
+      "verdict": "in band",
+      "tone": "good",
+      "note": "Day after legs. 2:13.8 at r20 (599 strokes = 20/min; the r23 on the PM5 photo was a moment, not the row). HR avg 132, max 137, drifting 133→136 from 12 min on. Sprint finish 2:10.2 in the last 3 min.",
+      "rpe": 4,
+      "hr": 132,
+      "hrRange": [
+        114,
+        137
+      ],
+      "splits": [
+        133.1,
+        133.7,
+        134.1,
+        133.1,
+        135.5,
+        134.5,
+        133.9,
+        135.1,
+        134.9,
+        130.2
+      ],
+      "rates": "20 / 20 / 20 / 20 / 20 / 19 / 20 / 20 / 20 / 21",
+      "file": "2026-12-23-1459-zone2-1x1800s.json"
     }
   ],
   "targets": {
@@ -2016,6 +2047,11 @@
       "at": "2026-12-22T01:45:00Z",
       "by": "claude",
       "summary": "Kyle's reshuffle after travel: Tue legs, Wed Z2 30′, Thu Dec 24 threshold 2×2000m, Fri rest, Sat Dec 26 race pace 3×750m, Sun Dec 27 long Z2 45′"
+    },
+    {
+      "at": "2026-12-23T21:40:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 23 Zone 2 30′ (2:13.8, HR avg 132, max 137)"
     }
   ],
   "updatedBy": "claude"
