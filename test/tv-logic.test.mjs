@@ -101,6 +101,53 @@ test('planMismatch flags a PM5 programme that differs from the plan', () => {
     assert.deepEqual(L.planMismatch(null, { kind: 'distance', size: 500, total: 0 }), []);
 });
 
+test('suggestSession spots a PM5 workout that belongs to another session (#6)', () => {
+    const today = '2026-12-24';
+    const D = (total, extra = {}) => ({ chunk: { kind: 'distance', total }, interval: true, today, ...extra });
+    const T = (total, extra = {}) => ({ chunk: { kind: 'time', total }, interval: false, today, ...extra });
+    // patterns, with no plan to go on
+    assert.deepEqual(L.suggestSession(D(2000, { preset: 'zone2' })), { preset: 'threshold', date: null });
+    assert.deepEqual(L.suggestSession(D(1500, { preset: 'zone2' })), { preset: 'threshold', date: null });
+    assert.deepEqual(L.suggestSession(D(500, { preset: 'threshold' })), { preset: 'max', date: null });
+    assert.deepEqual(L.suggestSession(D(2000, { interval: false, preset: 'threshold' })), { preset: 'test', date: null });
+    assert.deepEqual(L.suggestSession(T(1800, { preset: 'threshold' })), { preset: 'zone2', date: null });
+    // nothing to say
+    assert.equal(L.suggestSession(T(1800, { preset: 'zone2' })), null);
+    assert.equal(L.suggestSession(T(600, { preset: 'threshold' })), null);
+    assert.equal(L.suggestSession(D(1000, { preset: 'zone2' })), null);
+    assert.equal(L.suggestSession(D(0, { preset: 'threshold' })), null);              // Just Row
+    assert.equal(L.suggestSession({ chunk: null, interval: true, preset: 'zone2', today }), null);
+    assert.equal(L.suggestSession(D(500, { interval: undefined, preset: 'zone2' })), null);
+});
+
+test('suggestSession prefers a matching plan day, and stays quiet when two types share the piece (#6)', () => {
+    const day = (preset, kind, total, reps) => ({ preset, piece: { kind, total, reps } });
+    const days = {
+        '2026-12-08': day('threshold', 'distance', 2000, 2),
+        '2026-12-12': day('test', 'distance', 2000, 1),
+        '2026-12-24': day('threshold', 'distance', 2000, 2),
+        '2026-12-25': { preset: 'zone2' },
+        '2026-12-26': day('max', 'distance', 750, 3),
+        '2026-12-29': day('threshold', 'distance', 1000, 4),
+        '2026-12-31': day('max', 'distance', 1000, 2),
+        '2027-01-19': day('max', 'time', 60, 4),
+    };
+    const ask = (total, preset, extra = {}) => L.suggestSession({ chunk: { kind: 'distance', total }, interval: true, preset, days, today: '2026-12-25', ...extra });
+    assert.deepEqual(ask(750, 'zone2'), { preset: 'max', date: '2026-12-26' });
+    // both 2×2000m days are behind: the latest one
+    assert.deepEqual(ask(2000, 'zone2'), { preset: 'threshold', date: '2026-12-24' });
+    // on the 23rd the upcoming one wins over the 8th
+    assert.equal(ask(2000, 'zone2', { today: '2026-12-23' }).date, '2026-12-24');
+    // 1000m intervals are planned as both threshold and race pace
+    assert.equal(ask(1000, 'zone2'), null);
+    // a single 2000m is the test, not the 2×2000m
+    assert.deepEqual(ask(2000, 'zone2', { interval: false }), { preset: 'test', date: '2026-12-12' });
+    // today's own piece is on the PM5
+    assert.equal(ask(2000, 'threshold', { today: '2026-12-24', piece: days['2026-12-24'].piece }), null);
+    // too far off to count, and no pattern for 4×1:00
+    assert.equal(L.suggestSession({ chunk: { kind: 'time', total: 60 }, interval: true, preset: 'zone2', days, today: '2026-12-25' }), null);
+});
+
 test('pace boat sits inside the band and steps 0.1s (#29)', () => {
     assert.equal(L.boatInBand(128, 135, null), 131.5);
     assert.equal(L.boatInBand(128.5, 135, null), 131.7);  // middle cut to a tenth, as shown

@@ -120,6 +120,43 @@ const tvLogic = {
         return out;
     },
 
+    // Which session the PM5's workout looks like, when that isn't the one
+    // being scored (#6). Returns { preset, date } or null; `date` is the plan
+    // day it matches, so its own targets can be loaded, or null when only the
+    // general pattern fits. Never a guess: null when the day's own piece
+    // already matches, for Just Row (also what an idle PM5 reports), and when
+    // planned days of different types share the piece (4×1000m threshold and
+    // 2×1000m race pace look the same until the first rest).
+    //   chunk    the PM5's piece, from splits.js { kind, total }
+    //   interval true for an interval workout, false for a single piece
+    //   preset, piece  what is being scored now
+    //   days     today.json days; those within SUGGEST_DAYS of `today` count
+    SUGGEST_DAYS: 14,
+    suggestSession({ chunk, interval, preset, piece = null, days = {}, today }) {
+        if (!(chunk?.total > 0) || typeof interval !== 'boolean') return null;
+        const same = (p) => p?.total > 0 && p.kind === chunk.kind
+            && Math.abs(p.total - chunk.total) <= (chunk.kind === 'time' ? 2 : 5)
+            && (p.reps > 1) === interval;
+        if (same(piece)) return null;
+        const away = (date) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+        const hits = Object.entries(days)
+            .filter(([date, d]) => d?.preset && same(d.piece) && Math.abs(away(date)) <= tvLogic.SUGGEST_DAYS)
+            .map(([date, d]) => ({ preset: d.preset, date }));
+        let found = null;
+        if (hits.length) {
+            if (new Set(hits.map(h => h.preset)).size > 1) return null;
+            // The next one coming up, else the latest one gone by.
+            const ahead = hits.filter(h => away(h.date) >= 0).sort((a, b) => away(a.date) - away(b.date));
+            found = ahead[0] ?? hits.sort((a, b) => away(b.date) - away(a.date))[0];
+        } else if (chunk.kind === 'distance' && interval) {
+            if (chunk.total >= 1500 && chunk.total <= 2500) found = { preset: 'threshold', date: null };
+            else if (chunk.total >= 250 && chunk.total <= 750) found = { preset: 'max', date: null };
+        } else if (chunk.kind === 'distance') {
+            if (chunk.total === 2000) found = { preset: 'test', date: null };
+        } else if (!interval && chunk.total >= 1200 && chunk.total <= 3600) found = { preset: 'zone2', date: null };
+        return found && found.preset !== preset ? found : null;
+    },
+
     // What to keep of the last run's remote changes: today's boat, but never a
     // session type. A type picked on the remote overrides the plan, and keeping
     // it through a restart lost Kyle's 2×2000m on Dec 24 2026.

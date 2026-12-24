@@ -182,6 +182,19 @@ async function changePlan(action, date) {
     }
 }
 
+// ---------- app updates (#13, Updater.kt) ----------
+// One check at launch. A newer build shows on Setup before the first stroke
+// and OK installs it; Android asks before it replaces the app. Once an
+// install fails or is cancelled the offer goes away until the next launch.
+let update = null;               // { state: 'available' | 'working' | 'permission', version }
+window.ergtvUpdate = (state, version, msg) => {
+    slog(`update ${state} ${version} ${msg}`);
+    update = state === 'failed' ? null : { state, version };
+    if (msg) toast(msg);
+    queueRender();
+};
+const updateOffered = () => !!update && update.state !== 'working' && !tracker.pieces.length && !session.finishedAt;
+
 // ---------- live state ----------
 let monitor = null;
 let state = {};
@@ -362,6 +375,40 @@ const vsLastCell = (delta) => {
     const dir = Math.abs(delta) < 0.25 ? 'same' : delta < 0 ? 'better' : 'worse';
     return { text: fmtDelta(delta), dir };
 };
+
+// The session the PM5's workout looks like, when Setup is on another one
+// (#6). Only before the first stroke. A type picked on the remote is only
+// questioned when the PM5 is set to the plan's own piece, so a forgotten pick
+// can't hide the plan. Setup offers it; → takes it.
+function suggestion() {
+    if (tracker.pieces.length || tracker.finished) return null;
+    const chunk = armedChunk();
+    const type = tracker.program.workoutType;
+    // Mixed intervals (types 8 and 9, like 1500m + 500m) only show their first
+    // piece, which isn't enough to tell what the session is.
+    if (!chunk || type === undefined || type === 8 || type === 9) return null;
+    const t = target();
+    const interval = !SINGLE_PIECE_TYPES.includes(type);
+    if (manual?.preset) {
+        if (!planDay) return null;
+        const s = tvLogic.suggestSession({ chunk, interval, preset: t.preset, days: { [planDayDate]: planDay }, today: todayKey() });
+        return s?.date ? s : null;
+    }
+    return tvLogic.suggestSession({
+        chunk, interval,
+        preset: t.preset, piece: t.fromPlan ? planDay?.piece : null, days: planDays, today: todayKey(),
+    });
+}
+
+function takeSuggestion(s) {
+    slog(`suggestion taken ${s.preset} ${s.date ?? ''}`);
+    if (s.date) { loadPlanDay({ ...(s.date === planDayDate ? planDay : planDays[s.date]), date: s.date }); queueRender(); return; }
+    const pick = tvLogic.pickPreset(s.preset, planDay?.preset);
+    manual = pick ? { date: todayKey(), preset: pick, shift: 0, boat: null } : null;
+    persist();
+    toast(tvLogic.PRESETS[s.preset].label);
+    queueRender();
+}
 
 // ---------- breakdown ----------
 // The PM5's programmed piece before the first stroke (on the starting
@@ -1049,9 +1096,19 @@ function renderSetup(t, hasTarget, chunk, diff) {
     else {
         const what = chunk.total > 0 ? lengthText(chunk.kind, chunk.total) : 'Just row';
         const rest = tracker.restSeconds ? `, ${tvLogic.formatClock(tracker.restSeconds)} rest` : '';
-        if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
+        const like = suggestion();
+        if (like) {
+            const which = like.date && like.date !== todayKey() ? ` (${logPlan.dayLabel(like.date)})` : '';
+            pm5.dataset.kind = 'warn';
+            setText($('#su-pm5-text'), `PM5: ${what}${rest} · looks like ${tvLogic.PRESETS[like.preset].label}${which} · → switches`);
+        } else if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
         else { pm5.dataset.kind = 'ok'; setText($('#su-pm5-text'), `PM5: ${what}${rest}${piece ? ' · matches the plan' : ''}`); }
     }
+
+    // The last tile makes room for an app update when there is one.
+    const up = update && !tracker.pieces.length;
+    setText($('#su-tip-cap'), up ? `App update · ${update.version}` : 'Not feeling the plan?');
+    setText($('#su-tip'), !up ? 'PM5 only → Concept2 workout ideas' : update.state === 'working' ? 'Getting it ready…' : 'OK installs it');
 
     setText($('#su-type'), kind);
     setText($('#su-boat-big'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
@@ -1944,6 +2001,7 @@ window.ergtvBack = () => {
 // sends every key here (window.ergtvKey) instead of to the page.
 let keyTest = null;              // keyTestLogic state while open
 let okDownAt = null;             // when OK went down on Setup
+let okInstalls = false;          // that press started with an app update on offer
 
 function openKeyTest() {
     keyTest = keyTestLogic.initial();
@@ -2053,7 +2111,11 @@ function onFinishKey(e) {
 function onSetupKey(e) {
     switch (e.key) {
         case 'ArrowLeft': changePreset(-1); break;
-        case 'ArrowRight': changePreset(1); break;
+        case 'ArrowRight': {
+            const like = suggestion();
+            if (like) takeSuggestion(like); else changePreset(1);
+            break;
+        }
         case 'ArrowUp':
             if (showingWods(target())) { wodBucket = Math.max(0, wodBucket - 1); queueRender(); }
             else moveBoat(-1, e);                     // faster
@@ -2062,9 +2124,12 @@ function onSetupKey(e) {
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
             else moveBoat(1, e);                      // slower
             break;
+        // Holding OK opens the button test. A tap opens the help, or installs a
+        // waiting update; that waits for the key to come up (onKeyUp), so a hold
+        // never starts an install.
         case 'Enter': {
             const now = e.timeStamp || performance.now();
-            if (!e.repeat) { okDownAt = now; toggleHelp(); }
+            if (!e.repeat) { okDownAt = now; okInstalls = updateOffered(); if (!okInstalls) toggleHelp(); }
             else if (okDownAt !== null && now - okDownAt >= keyTestLogic.HOLD_MS) {
                 okDownAt = null;
                 if (phaseNow() === 'setup') openKeyTest();
@@ -2075,6 +2140,14 @@ function onSetupKey(e) {
         default: return;
     }
     e.preventDefault();
+}
+
+function onKeyUp(e) {
+    if (e.key !== 'Enter') return;
+    const tapped = okDownAt !== null && okInstalls;
+    okDownAt = null;
+    okInstalls = false;
+    if (tapped && nav.page === 'setup' && updateOffered()) window.PM5Android.updateInstall();
 }
 
 // Race: the boat between pieces, coaching cards in a long rest.
@@ -2143,6 +2216,7 @@ const toggleFullscreen = () => {
 // ---------- startup ----------
 document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKeyUp);
     loadPlan();
     render();
     // clock, the strip's 5s idle timeout and the RPE countdown
@@ -2150,6 +2224,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (NATIVE) {
         startNative();
+        try { window.PM5Android.updateCheck?.(); } catch { /* old app */ }
         return;
     }
 

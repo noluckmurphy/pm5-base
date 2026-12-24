@@ -23,7 +23,7 @@ Run it locally with `python3 -m http.server 8000` from the repo root and open
 `http://localhost:8000/tv/`. Pick **Demo workout** to try it with no PM5.
 
 To get it on the TV: HDMI from the Mac, or Chrome's menu → Cast → Cast tab.
-Press **F** for full screen and **S** for settings. The top bar hides while
+Press **F** for full screen. The top bar hides while
 you row; move the mouse to bring it back.
 
 The maths is in `tv-logic.js` and is pinned by `test/tv-logic.test.mjs`.
@@ -38,7 +38,10 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
   is set to, and Concept2 workout ideas in PM5-only mode. A type picked with
   ← → replaces the plan until you step back to the plan's type or restart the
-  app.
+  app. When the PM5's workout looks like another session type, the bottom line
+  says so and → switches to it (`tvLogic.suggestSession`). It uses the matching
+  plan day's targets when there is one within two weeks, never switches by
+  itself, and says nothing when the piece could be two types.
 * **Race**: the live split breakdown and tiles.
   On Zone 2 and PM5 only (Just Row) days, ← → switch the Race page between
   Numbers, Channel (HR between the Zone 2 banks, a gate a minute after an
@@ -99,6 +102,21 @@ Each TV change appends `{ at, by: 'tv', action, date, summary, before }` to
 (this also stops a TV Undo from wiping the edit), commit and push to
 `workout-logs`. Fold any `by: 'tv'` entries into `rowing/current-plan.md`
 the next time a session is logged.
+
+### App updates on the TV
+
+At launch the app checks the `tv-latest` release (`Updater.kt`), which only
+master builds publish. When its `versionCode` is newer, the last tile on
+Setup offers it before the first stroke, and OK downloads it and opens
+Android's own install prompt. Nothing installs without that prompt. The
+first time, Android asks to allow installs from Erg TV; from the Mac, this
+does the same:
+
+```
+adb shell appops set net.noluck.ergtv REQUEST_INSTALL_PACKAGES allow
+```
+
+### Back and the button test
 
 **Button test:** hold OK for a second on Setup, before the first stroke. Each
 button lights up if the TV passes it to the app, and keys that match no button

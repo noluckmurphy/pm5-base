@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var link: PM5Link
     private lateinit var saver: WorkoutSaver
     private lateinit var plans: PlanStore
+    private lateinit var updater: Updater
     private var wantConnection = false
     @Volatile private var keyTest = false
 
@@ -74,6 +75,10 @@ class MainActivity : Activity() {
                 runOnUiThread { js("window.ergtvPlanSaved && window.ergtvPlanSaved($ok, ${q(sha)}, $conflict, ${q(msg)})") }
             },
         )
+
+        updater = Updater(this) { state, version, msg ->
+            runOnUiThread { js("window.ergtvUpdate && window.ergtvUpdate(${q(state)}, ${q(version)}, ${q(msg)})") }
+        }
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -145,6 +150,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun planSave(json: String, sha: String, message: String) = plans.save(json, sha, message)
 
+        // A newer build on the tv-latest release (Updater): the answer comes
+        // back on window.ergtvUpdate. Installing always asks on screen first.
+        @JavascriptInterface
+        fun updateCheck() { updater.check() }
+
+        @JavascriptInterface
+        fun updateInstall() = runOnUiThread { updater.install() }
+
         // Button test (tv/keytest.js): while on, every key goes to the page by
         // name instead of doing its job.
         @JavascriptInterface
@@ -198,6 +211,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         AppLog.i("lifecycle onDestroy")
         saver.flushDrafts()
+        updater.close()
         link.stop()
         web.destroy()
         super.onDestroy()
