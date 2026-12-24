@@ -43,9 +43,30 @@ const files = readdirSync(join(HERE, 'fixtures/workouts')).filter(f => f.endsWit
     .map(f => JSON.parse(readFileSync(join(HERE, 'fixtures/workouts', f), 'utf8')));
 const fileOn = (prefix) => files.find(f => (f.startedAt ?? '').startsWith(prefix)) ?? null;
 
+// Dec 23 2026, 30:00 Zone 2: replayed for the game views (kept out of
+// workouts/ so the Log pages don't change).
+const zone2Row = JSON.parse(readFileSync(join(HERE, 'fixtures/zone2-row.json'), 'utf8'));
+
 // ---- the scenes: how to get there from launch ----
 const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
 const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
+// The Zone 2 row up to `at` seconds, in one of the game views. By 1778 HR is
+// 144 (over the 137 ceiling) in the closing push; at 1712 it's 137, still in.
+const game = (view, at) => async (page) => {
+    const strokes = zone2Row.strokes.filter(e => !e.rest && e.at <= at);
+    await page.evaluate(([view, at, strokes]) => {
+        manual = { date: todayKey(), preset: 'zone2', shift: 0, boat: null };
+        z2View = view;
+        const { inject, session } = window.pm5tv;
+        const last = strokes[strokes.length - 1];
+        inject({ workoutDuration: 1800, workoutDurationType: 0, workoutType: 5, intervalCount: 0 });
+        inject({ elapsedTime: 1, distance: 3, workoutState: 1, strokeState: 2, heartRate: 91 });
+        const log = session().strokes;
+        log.entries = strokes;
+        log._t0 = Date.now() - at * 1000;
+        inject({ elapsedTime: at, distance: last.d, workoutState: 1, strokeState: 2, currentPace: last.pace, strokeRate: last.rate, heartRate: last.hr });
+    }, [view, at, strokes]);
+};
 export const SCENES = {
     'setup': async () => {},
     'finish-compare': async (page) => {
@@ -63,6 +84,10 @@ export const SCENES = {
             }
         });
     },
+    'z2-rhythm': game('rhythm', 1712),
+    'z2-rhythm-hr-high': game('rhythm', 1778),
+    'z2-channel-hr-high': game('channel', 1778),
+    'z2-bullseye-hr-high': game('bullseye', 1778),
     'log-list': toPage(3),
     'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
     'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },
