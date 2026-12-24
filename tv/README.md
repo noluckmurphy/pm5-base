@@ -36,7 +36,9 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 `test/nav.test.mjs`):
 
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
-  is set to, and Concept2 workout ideas in PM5-only mode.
+  is set to, and Concept2 workout ideas in PM5-only mode. A type picked with
+  ← → replaces the plan until you step back to the plan's type or restart the
+  app.
 * **Race**: the live split breakdown and tiles.
   On Zone 2 and PM5 only (Just Row) days, ← → switch the Race page between
   Numbers, Channel (HR between the Zone 2 banks, a gate a minute after an
