@@ -1215,7 +1215,7 @@ function renderCompare(v) {
 
 // An HR line for the charts: work solid, rests dimmed, and the high and low
 // of each piece labelled (compareLogic.hrMarks). `el` makes SVG nodes.
-function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, marks = true } = {}) {
+function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, marks = true, xMax = Infinity } = {}) {
     const out = [];
     // one point per half minute (rest and work kept apart), so long rows stay light
     const buckets = new Map();
@@ -1239,7 +1239,7 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
     for (const m of compareLogic.hrMarks(series)) {
         for (const [p, up] of [[m.hi, true], [m.lo, false]]) {
             out.push(el('circle', { cx: x(p.min), cy: y(p.hr), r: fs * 0.32, fill: '#fff', stroke: color, 'stroke-width': 2 }));
-            out.push(el('text', { x: x(p.min), y: up ? y(p.hr) - fs * 0.55 : y(p.hr) + fs * 1.25, fill: up ? color : '#e8eefc',
+            out.push(el('text', { x: Math.min(x(p.min), xMax - fs * 0.8), y: up ? y(p.hr) - fs * 0.55 : y(p.hr) + fs * 1.25, fill: up ? color : '#e8eefc',
                 'font-size': fs, 'font-weight': 800, 'text-anchor': 'middle', class: `hr-mark ${up ? 'hi' : 'lo'}` }, String(Math.round(p.hr))));
         }
     }
@@ -1250,13 +1250,17 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
 // edges labelled on the right; bandNames() names them for the heading.
 const BAND_COLORS = { zone2: ['rgba(61,220,151,.13)', '#3ddc97'], zone5: ['rgba(255,170,51,.24)', '#ffb547'] };
 function hrBandEls(bands, { x0, x1, y, el, fs, gap = 4 }) {
-    const out = [];
+    const out = [], labels = [];
     for (const b of bands) {
         const [fill, ink] = BAND_COLORS[b.key] ?? BAND_COLORS.zone2;
         out.push(el('rect', { x: x0, y: y(b.hi), width: x1 - x0, height: Math.max(2, y(b.lo) - y(b.hi)), fill }));
-        out.push(el('text', { x: x1 + gap, y: y(b.hi) + fs / 3, fill: ink, style: `fill:${ink}`, 'font-size': fs }, String(b.hi)));
-        out.push(el('text', { x: x1 + gap, y: y(b.lo) + fs / 3, fill: ink, style: `fill:${ink}`, 'font-size': fs }, String(b.lo)));
+        labels.push({ at: y(b.hi) + fs / 3, ink, text: String(b.hi) }, { at: y(b.lo) + fs / 3, ink, text: String(b.lo) });
     }
+    // A narrow band puts its two edge labels on top of each other (the
+    // Dec 17 Log chart): keep each label a line below the one above it.
+    labels.sort((a, b) => a.at - b.at);
+    for (let i = 1; i < labels.length; i++) labels[i].at = Math.max(labels[i].at, labels[i - 1].at + fs * 0.95);
+    for (const l of labels) out.push(el('text', { x: x1 + gap, y: l.at, fill: l.ink, style: `fill:${l.ink}`, 'font-size': fs }, l.text));
     return out;
 }
 const bandNames = (bands) => bands.length ? ` · ${bands.map(b => b.name).join(' + ')} shaded` : '';
@@ -1268,7 +1272,8 @@ const bandRange = (bands, pts) => [
 // HR over the workout: today solid, last time dashed, the session's HR bands shaded.
 function drawHrChart(c) {
     const svg = $('#cmp-chart');
-    const key = c.today.startedAt + (c.last?.startedAt ?? '');
+    const r = svg.getBoundingClientRect();
+    const key = `${c.today.startedAt}${c.last?.startedAt ?? ''}|${Math.round(r.width)}x${Math.round(r.height)}`;
     if (svg.dataset.key === key) return;
     svg.dataset.key = key;
     const thin = (series) => {
@@ -1281,7 +1286,8 @@ function drawHrChart(c) {
     const b = c.last ? thin(compareLogic.hrSeries(c.last)) : [];
     const all = [...today, ...b];
     if (!all.length) { svg.replaceChildren(); return; }
-    const W = 480, H = 170, L = 12, R = 40, T = 22, B = 30;
+    const { W, H } = svgSize(svg);
+    const L = 12, R = 40, T = 22, B = 30;
     const maxMin = Math.max(...all.map(p => p.min), (c.today.totals?.time ?? 0) / 60, (c.last?.totals?.time ?? 0) / 60, 1);
     const bands = c.bands ?? compareLogic.hrBands(c.today?.plan?.preset, { zone2: c.zone });
     const [lo, hi] = bandRange(bands, all);
@@ -1438,10 +1444,13 @@ function renderLogTrend() {
     svg.replaceChildren(...kids);
 }
 
+// 'RPE 6', unless the row's detail line already says it.
+const rpeText = (e) => e?.rpe && !/RPE/.test(e?.detail ?? '') ? `RPE ${e.rpe}` : '';
+
 function renderLogDetail(e) {
     if (!e) return;
     setText($('#lg-d-title'), e.title ?? '');
-    setText($('#lg-d-sub'), [logPlan.dayLabel(e.date), e.detail, Number.isFinite(e.avg) ? `avg ${fmtP(e.avg)}` : '', e.rpe ? `RPE ${e.rpe}` : '', e.verdict].filter(Boolean).join(' · '));
+    setText($('#lg-d-sub'), [logPlan.dayLabel(e.date), e.detail, Number.isFinite(e.avg) ? `avg ${fmtP(e.avg)}` : '', rpeText(e), e.verdict].filter(Boolean).join(' · '));
     const rates = String(e.rates ?? '').split('/').map(r => r.trim()).filter(Boolean);
     const sp = e.splits ?? [];
     $('#lg-d-splits').replaceChildren(...(sp.length ? sp.flatMap((v, i) => [
@@ -1450,24 +1459,26 @@ function renderLogDetail(e) {
     setText($('#lg-d-note'), e.note ?? '');
     const f = logPlan.fileFor(e, lpRecent());
     const has = drawLogHr($('#lg-d-hr'), f, `d|${e.date}`);
-    setText($('#lg-d-hrtext'), has ? `From the Erg TV file${e.hr ? ` · avg ${e.hr}` : ''}`
-        : e.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}${e.hr ? `, avg ${e.hr}` : ''} · no stroke file on the TV` : 'No heart rate for this one');
+    setText($('#lg-d-hrtext'), has ? (e.hr ? `avg ${e.hr}` : '')
+        : e.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}${e.hr ? `, avg ${e.hr}` : ''}` : 'No heart rate for this one');
 }
 
 function renderLogSide(e) {
     setText($('#lg-c1-cap'), e ? `${logPlan.dayLabel(e.date)} · ${logPlan.TYPE_NAMES[e.type] ?? 'Row'}` : 'Nothing picked');
     setText($('#lg-c1-big'), e ? fmtP(e.avg) : '—');
-    setText($('#lg-c1-sub'), e ? [e.workout && e.detail ? `${e.detail} · ${e.workout}` : e.workout ?? e.detail, e.rpe ? `RPE ${e.rpe}` : ''].filter(Boolean).join(' · ') : '');
+    setText($('#lg-c1-sub'), e ? [e.detail || e.workout, rpeText(e)].filter(Boolean).join(' · ') : '');
     setText($('#lg-c2-cap'), 'Heart rate');
     setText($('#lg-c2-right'), e?.hrRange ? `${e.hrRange[0]} → ${e.hrRange[1]}` : e?.hr ? `avg ${e.hr}` : '');
     const f = e ? logPlan.fileFor(e, lpRecent()) : null;
     const has = drawLogHr($('#lg-hr'), f, `s|${e?.date ?? ''}`);
     $('#lg-hr').style.display = has ? '' : 'none';
-    setText($('#lg-c2-text'), (has ? '' : e?.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}. ` : e ? 'No HR for this one. ' : '') + (e?.note ?? ''));
+    // Just the chart (Kyle, Dec 17: no explainer text here; notes live in the detail view).
+    setText($('#lg-c2-text'), has ? '' : e?.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}` : e ? 'No HR for this one' : '');
     const b = planData?.bench2020?.[e?.type];
-    $('#lg-c2-bench').hidden = !b;
+    const bp = b && Number.isFinite(b.pace) && Number.isFinite(e?.avg) ? b : null;
+    $('#lg-c2-bench').hidden = !bp;
     $('#lg-c2-bench').firstElementChild.textContent = '2020 you';
-    setText($('#lg-c2-bench-text'), b ? (b.text ?? `${String(b.label ?? '').replace(/^2020 you\s*·\s*/i, '')}. Today's ${fmtP(e.avg)} is ${Math.abs(e.avg - b.pace).toFixed(1)}s/500m ${e.avg > b.pace ? 'off' : 'past'} it.`) : '');
+    setText($('#lg-c2-bench-text'), bp ? `${(bp.label ?? '').replace(/^2020 you\s*·\s*/, '').replace(' pace', '')} · ${e.avg > bp.pace ? '+' : '−'}${Math.abs(e.avg - bp.pace).toFixed(1)}s` : '');
     setText($('#lg-c3'), lg.view === 'detail' ? '← → session · OK back' : e ? 'OK for splits + strokes →' : '');
 }
 
@@ -1503,11 +1514,11 @@ function drawLogHr(svg, f, key) {
     const a = series;
     const maxMin = Math.max(1, ...a.map(p => p.min));
     const [lo, hi] = bandRange(bands, a);
-    const fs = Math.max(14, Math.round(H / 10)), L = fs * 0.6, R = 44, T = fs * 1.4, B = fs * 1.9;
+    const fs = Math.min(16, Math.max(13, Math.round(H / 12))), L = fs * 0.6, R = fs * 2.6, T = fs * 1.4, B = fs * 1.6;
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
     svg.replaceChildren(
         ...hrBandEls(bands, { x0: L, x1: W - R, y, el: svgEl, fs, gap: 6 }),
-        ...hrLine(a, x, y, svgEl, { width: 3, fs }),
+        ...hrLine(a, x, y, svgEl, { width: 3, fs, xMax: W - R }),
         svgEl('text', { x: L, y: H - 4, fill: '#8d9bb5', 'font-size': fs }, '0'),
         svgEl('text', { x: W - R, y: H - 4, fill: '#8d9bb5', 'font-size': fs, 'text-anchor': 'end' }, `${Math.round(maxMin)} min`),
     );
@@ -2069,4 +2080,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Console/test hook: pm5tv.inject({ elapsedTime: 10, distance: 45 })
-window.pm5tv = { inject: data => onData({ data }), reset: resetSession, tracker, session: () => session, render: queueRender };
+// pm5tv.showSaved(file) opens Finish's compare view on a saved session file
+// (visual/shoot.mjs uses it, since a whole workout can't be replayed there).
+window.pm5tv = {
+    inject: data => onData({ data }), reset: resetSession, tracker, session: () => session, render: queueRender,
+    showSaved(file) {
+        lastSaved = file;
+        lastFinish = { summary: file, target: target(), rpe: file.rpe, asking: false, saving: false, saved: { ok: true, name: 'visual' } };
+        finishTab = 'compare';
+        nav = { ...nav, page: 'finish', sel: 'finish', focus: 'screen' };
+        queueRender();
+    },
+};

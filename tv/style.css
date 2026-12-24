@@ -449,10 +449,14 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 #lg-c1-big { font-size: 11vh; font-weight: 800; line-height: 1.05; }
 #lg-c1-sub { font-size: 3vh; font-weight: 600; }
 #lg-c2-right { color: var(--way-slow) !important; }
-#lg-hr { width: 100%; flex: 1; min-height: 24vh; margin: 1.6vh 0; }
-#lg-c2-text { font-family: system-ui, sans-serif; font-size: 2.7vh; line-height: 1.35; color: var(--muted); }
-#lg-c2-bench { margin-top: auto; border-top: 1px dashed var(--dim); padding-top: 1.6vh; }
-#lg-c2-bench-text { font-family: system-ui, sans-serif; font-size: 2.6vh; line-height: 1.35; color: var(--muted); margin-top: .8vh; }
+/* The chart takes the whole tile (Kyle, Dec 17: it was squashed to a sliver
+   by the note text under it). */
+#lg-hr { width: 100%; flex: 1 1 0; min-height: 20vh; margin: 1.2vh 0 .6vh; overflow: visible; }
+#lg-c2-text { font-size: 3vh; font-weight: 600; color: var(--muted); flex: none; }
+#lg-c2-text:empty { display: none; }
+#lg-c2-bench .cap { white-space: nowrap; }
+#lg-c2-bench { flex: none; display: flex; align-items: baseline; gap: 1vw; border-top: 1px dashed var(--dim); padding-top: 1.2vh; }
+#lg-c2-bench-text { font-family: var(--num); font-size: 3vh; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lg-c3 { font-size: 4.6vh; font-weight: 800; margin: auto 0; }
 
 /* Plan */
