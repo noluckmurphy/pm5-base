@@ -48,8 +48,8 @@ const fileOn = (prefix) => files.find(f => (f.startedAt ?? '').startsWith(prefix
 const zone2Row = JSON.parse(readFileSync(join(HERE, 'fixtures/zone2-row.json'), 'utf8'));
 
 // ---- the scenes: how to get there from launch ----
-const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
-const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
+export const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
+export const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
 // The Zone 2 row up to `at` seconds, in one of the game views. By 1778 HR is
 // 144 (over the 137 ceiling) in the closing push; at 1712 it's 137, still in.
 const game = (view, at) => async (page) => {
@@ -108,9 +108,9 @@ export const SCENES = {
     'plan-targets': async (page) => { await toPage(4)(page); await keys('ArrowRight')(page); },
 };
 
-const settle = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
+export const settle = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
 
-function serve() {
+export function serve() {
     const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
     const srv = createServer((req, res) => {
         const p = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -133,7 +133,8 @@ function fakeBridge({ plan, files }) {
     };
 }
 
-async function shoot(browser, origin, name) {
+// A page at the TV's size, connected to a PM5, on Setup.
+export async function openTv(browser, origin) {
     const ctx = await browser.newContext({ viewport: { width: TV.width, height: TV.height }, deviceScaleFactor: TV.scale, timezoneId: 'America/Chicago', locale: 'en-US' });
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date(NOW));
@@ -143,6 +144,17 @@ async function shoot(browser, origin, name) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => document.querySelector('#strip-status-text')?.textContent === 'PM5 connected');
     await settle(page);
+    return { ctx, page };
+}
+
+// No hinting or LCD text, so glyphs rasterise the same on any Linux box.
+export const launch = () => chromium.launch({
+    env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') },
+    args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning'],
+});
+
+async function shoot(browser, origin, name) {
+    const { ctx, page } = await openTv(browser, origin);
     await SCENES[name](page);
     await page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.opacity = '0'; });
     await settle(page);
@@ -201,11 +213,7 @@ async function main() {
     mkdirSync(BASE, { recursive: true }); mkdirSync(OUT, { recursive: true });
     const srv = await serve();
     const origin = `http://127.0.0.1:${srv.address().port}`;
-    // No hinting or LCD text, so glyphs rasterise the same on any Linux box.
-    const browser = await chromium.launch({
-        env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') },
-        args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning'],
-    });
+    const browser = await launch();
     let failed = 0;
     try {
         for (const name of names) {
@@ -235,4 +243,4 @@ async function main() {
     }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e); process.exit(1); });

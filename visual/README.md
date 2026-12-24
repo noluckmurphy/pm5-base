@@ -5,6 +5,24 @@ and diffs each against `baseline/`. `--update` rewrites the baselines after a
 change you meant; name scenes to run only those (`node visual/shoot.mjs log-list`).
 CI runs it on every push that touches `tv/`, `lib/`, `ui/` or `visual/`.
 
+## Walking the app with the remote
+
+`node visual/walk.mjs` starts from each situation Erg TV can be in (PM5 lost,
+mid-piece, in a rest, RPE prompt, an update waiting, …), presses every remote
+key, and keeps going two presses deep. It fails on text that is off-screen,
+cut off, half covered by another layer, or under 1.9vh (about 20px on the TV).
+Every distinct screen it reached is in `out/walk/`, named by the keys pressed,
+so `setup-pm5-lost_enter.png` is Setup with the PM5 lost, then OK. It takes
+about two minutes; name starting points to run only those.
+
+`known.json` holds problems that were already there when the check was added
+(Dec 24 2026). It is a to-do list, not a place to park new ones: fix a screen,
+then run `node visual/walk.mjs --accept` and check that the list only shrank.
+
+It runs in desktop Chromium with a stand-in for the Android side, so it can't
+tell which keys the Sony remote really sends, or whether holding a key repeats.
+Only the button test on the TV can.
+
 ## The TV's real size
 
 The Android TV WebView is **960×540 CSS px at 2×**. An adb screencap is
