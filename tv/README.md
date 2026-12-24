@@ -44,7 +44,10 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
   boat) and Rhythm (drive:recovery and drive length against your own last
   20 strokes). Every other session type is locked to the numbers, so ← →
   only shows "Views locked". Nothing scores while HR is over the Zone 2
-  ceiling. The last view and the best streaks are remembered. Logic:
+  ceiling; the only sign of it is the HR tile ("7 over 137 · ease off") and
+  a greyed streak, so nothing covers or recolours the game. The stats row
+  puts each target under its number. The last view and the best streaks
+  are remembered. Logic:
   `zone2.js` (tested in `test/zone2.test.mjs`).
 * **Finish**: pieces, the RPE prompt and whether the file reached the log.
   After the save, ← → flips to **today vs the last similar row**

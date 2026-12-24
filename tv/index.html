@@ -166,12 +166,11 @@
             <!-- Zone 2 views (zone2.js): only on Zone 2 and Just Row days -->
             <section id="z2" hidden>
                 <div class="z2-strip">
-                    <div class="z2-what"><div id="z2-type"></div><div id="z2-band"></div></div>
-                    <div class="z2-num split"><span id="z2-pace">-:--.-</span><small>/500</small></div>
-                    <div class="z2-num rate"><span id="z2-rate">--</span><small>spm</small></div>
-                    <div class="z2-num hr"><span id="z2-hr">--</span><small>bpm</small></div>
-                    <div class="z2-num time"><span id="z2-time">0:00</span><small id="z2-time-of"></small></div>
-                    <div class="z2-num dist"><span id="z2-dist">0</span><small>m</small></div>
+                    <div class="split"><div class="z2-num"><span id="z2-pace">-:--.-</span><small>/500</small></div><div id="z2-pace-sub" class="z2-under"></div></div>
+                    <div class="rate"><div class="z2-num"><span id="z2-rate">--</span><small>spm</small></div><div id="z2-rate-sub" class="z2-under"></div></div>
+                    <div class="hr"><div class="z2-num"><span id="z2-hr">--</span><small>bpm</small></div><div id="z2-hr-sub" class="z2-under"></div></div>
+                    <div class="time"><div class="z2-num"><span id="z2-time">0:00</span></div><div id="z2-time-sub" class="z2-under"></div><i id="z2-time-bar"></i></div>
+                    <div class="dist"><div class="z2-num"><span id="z2-dist">0</span><small>m</small></div><div id="z2-dist-sub" class="z2-under"></div><i id="z2-dist-bar"></i></div>
                 </div>
                 <div class="z2-body">
                     <div class="z2-view" data-v="channel">
@@ -191,7 +190,7 @@
                             <svg id="be-svg" viewBox="-330 -300 660 600"></svg>
                         </div>
                         <div class="z2-side">
-                            <div class="z2-stat"><div class="cap">Streak</div><div id="be-streak" class="z2-big">0</div><div class="z2-sub">strokes inside the 3 ring</div></div>
+                            <div class="z2-stat"><div class="cap">Streak</div><div id="be-streak" class="z2-big">0</div><div id="be-sub" class="z2-sub"></div></div>
                             <div class="z2-pair">
                                 <div class="z2-stat"><div class="cap">Best tonight</div><div id="be-best" class="z2-mid">0</div></div>
                                 <div class="z2-stat"><div class="cap">Zone 2 record</div><div id="be-record" class="z2-mid">0</div></div>
@@ -215,7 +214,6 @@
                             <div id="rh-note" class="z2-note"></div>
                         </div>
                     </div>
-                    <div id="z2-paused" hidden></div>
                 </div>
                 <div class="z2-tabs">
                     <span data-v="numbers">Numbers</span><span data-v="channel">Channel</span><span data-v="bullseye">Bullseye</span><span data-v="rhythm">Rhythm</span>

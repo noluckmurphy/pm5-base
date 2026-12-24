@@ -232,10 +232,14 @@ const tvLogic = {
     DEFAULT_HR_REST: 52,
 
     // Lower edges of zones 2..5 by heart-rate reserve (Karvonen): 60/70/80/90%
-    // of (max - rest), plus rest, rounded. 177/52 -> [127, 140, 152, 165].
+    // of (max - rest), plus rest. Zone 2 opens at the rounded edge; the edges
+    // above it round up, so the bpm an edge falls in still belongs to the lower
+    // zone: 174/52 tops Zone 2 at 137.4, so 137 is Zone 2 and Zone 3 opens at
+    // 138. 177/52 -> [127, 140, 152, 165].
     hrBoundsFrom(max, rest) {
         if (!(max > rest && rest > 0)) return null;
-        return [0.6, 0.7, 0.8, 0.9].map(f => Math.round(rest + f * (max - rest)));
+        const edge = (pct) => rest + pct * (max - rest) / 100;
+        return [Math.round(edge(60)), ...[70, 80, 90].map(p => Math.ceil(edge(p)))];
     },
 };
 tvLogic.DEFAULT_HR_BOUNDS = tvLogic.hrBoundsFrom(tvLogic.DEFAULT_HR_MAX, tvLogic.DEFAULT_HR_REST);

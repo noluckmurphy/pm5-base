@@ -795,27 +795,41 @@ function renderZone2(t, chunk) {
     const s = state;
     const band = hrZone2();
     const resting = tvLogic.isRest(s.workoutState) || tracker.finished;
-    setText($('#z2-type'), t.preset === 'free' ? 'Just Row' : (t.label ?? 'Zone 2'));
-    setText($('#z2-band'), `HR ${band.join('–')}` + (Number.isFinite(t.rateLo) ? ` · r${t.rateLo}–${t.rateHi}` : ''));
     setText($('#z2-pace'), tvLogic.formatPace(s.currentPace ?? s.pace));
+    // A near-stopped pace (10:00.0 and slower) needs the unit's room.
+    $('#z2-pace').nextElementSibling.hidden = (s.currentPace ?? s.pace) >= 600;
+    setText($('#z2-pace-sub'), Number.isFinite(t.boat) ? `boat ${tvLogic.formatPace(t.boat)}` : '');
     const rate = s.strokeRate ?? s.cadence;
-    $('.z2-num.rate').dataset.status = resting ? 'none' : tvLogic.rateStatus(rate, t.rateLo, t.rateHi);
+    $('.z2-strip .rate').dataset.status = resting ? 'none' : tvLogic.rateStatus(rate, t.rateLo, t.rateHi);
     setText($('#z2-rate'), !resting && rate > 0 ? String(rate) : '--');
-    const zone = tvLogic.hrZone(s.heartRate, hrBounds);
-    $('.z2-num.hr').dataset.zone = String(zone);
-    setText($('#z2-hr'), zone ? String(s.heartRate) : '--');
-    setText($('#z2-time'), tvLogic.formatClock(Math.floor(s.elapsedTime ?? 0)));
-    setText($('#z2-time-of'), chunk?.kind === 'time' && chunk.total > 0 ? `of ${tvLogic.formatClock(chunk.total)}` : '');
-    setText($('#z2-dist'), Number.isFinite(s.distance) ? Math.floor(s.distance).toLocaleString() : '0');
+    setText($('#z2-rate-sub'), Number.isFinite(t.rateLo) ? `target ${t.rateLo}–${t.rateHi}` : '');
 
-    const hr = s.heartRate > 0 && s.heartRate < 255 ? s.heartRate : null;
-    const paused = hr !== null && hr > band[1];
-    $('#z2-paused').hidden = !paused || resting;
-    if (paused) $('#z2-paused').innerHTML = `HR ${hr} · over ${band[1]}<small>Scoring paused · ease off to get back in the channel</small>`;
+    // High HR only ever shows here (Kyle, Dec 24 2026): nothing pops up over
+    // the game or recolours it; the streak just goes grey while it's held.
+    const zone = tvLogic.hrZone(s.heartRate, hrBounds);
+    const over = zone && !resting ? Math.max(0, s.heartRate - band[1]) : 0;
+    const hrTile = $('.z2-strip .hr');
+    hrTile.dataset.zone = String(zone);
+    hrTile.toggleAttribute('data-over', over > 0);
+    box.toggleAttribute('data-over', over > 0);
+    setText($('#z2-hr'), zone ? String(s.heartRate) : '--');
+    setText($('#z2-hr-sub'), over ? `${over} over ${band[1]} · ease off` : `Zone 2 · ${band.join('–')}`);
+
+    const secs = s.elapsedTime ?? 0, metres = Number.isFinite(s.distance) ? s.distance : 0;
+    const p = zone2Logic.progress(chunk, secs, metres);
+    const fmtM = (m) => Math.floor(m).toLocaleString();
+    setText($('#z2-time'), tvLogic.formatClock(Math.floor(secs)));
+    setText($('#z2-dist'), fmtM(metres));
+    const goal = p.kind === 'time' ? `of ${tvLogic.formatClock(p.total)}` : p.kind === 'distance' ? `of ${fmtM(p.total)}` : '';
+    const ends = p.finish === null || resting ? '' : `on pace for ${p.kind === 'time' ? fmtM(p.finish) : tvLogic.formatClock(Math.round(p.finish))}`;
+    setText($('#z2-time-sub'), p.kind === 'time' ? goal : ends);
+    setText($('#z2-dist-sub'), p.kind === 'time' ? ends : goal);
+    $('#z2-time-bar').style.width = p.kind === 'time' ? `${p.done * 100}%` : '0';
+    $('#z2-dist-bar').style.width = p.kind === 'distance' ? `${p.done * 100}%` : '0';
 
     if (view === 'channel') renderChannel(band);
-    else if (view === 'bullseye') renderBullseye(t);
-    else renderRhythm(t);
+    else if (view === 'bullseye') renderBullseye(t, over > 0);
+    else renderRhythm(t, over > 0);
 }
 
 const fmtMinSec = (secs) => tvLogic.formatClock(Math.max(0, Math.floor(secs)));
@@ -862,30 +876,29 @@ function renderChannel(band) {
         if (m * 60 <= W0) continue;
         const g = gates.get(m);
         const future = m * 60 > now;
-        const col = future ? '#f2d13a' : g ? (g.ok ? 'rgba(52,209,127,.55)' : '#ff5b5b') : 'rgba(154,168,192,.25)';
+        const col = future ? 'rgba(154,168,192,.6)' : g ? (g.ok ? 'rgba(52,209,127,.55)' : '#ff5b5b') : 'rgba(154,168,192,.25)';
         svg.append(svgEl('line', { x1: X(m * 60), x2: X(m * 60), y1: Y(hi) - 16, y2: Y(lo) + 16, stroke: col, 'stroke-width': future ? 3 : 2, 'stroke-dasharray': future ? '8 6' : '' }));
-        if (future || (m % 5 === 0 && m * 60 < now - 90)) svg.append(svgEl('text', { x: X(m * 60), y: H - 8, 'text-anchor': 'middle', fill: future ? '#f2d13a' : '#9aa8c0', 'font-size': 20 }, `${m}′`));
+        if (m % 5 === 0) svg.append(svgEl('text', { x: X(m * 60), y: H - 8, 'text-anchor': 'middle', fill: '#9aa8c0', 'font-size': 20 }, `${m}′`));
     }
     // trace
     const pts = ch.pts.filter(p => p.at >= x0 - 10);
     if (pts.length > 1) {
         svg.append(svgEl('polyline', { points: pts.map(p => `${X(p.at).toFixed(1)},${Y(p.hr).toFixed(1)}`).join(' '), fill: 'none', stroke: '#f5f7fa', 'stroke-width': 4, 'stroke-linejoin': 'round' }));
     }
-    for (const b of ch.bumps.filter(b => b.at >= x0)) {
-        svg.append(svgEl('circle', { cx: X(b.at), cy: Y(b.hr), r: 8, fill: '#ff5b5b' }));
-        svg.append(svgEl('text', { x: X(b.at), y: b.side === 'high' ? Y(b.hr) - 16 : Y(b.hr) + 30, 'text-anchor': 'middle', fill: '#ff5b5b', 'font-size': 20 }, `BUMP · ${fmtMinSec(b.at)}`));
-    }
     if (last) {
         const lx = X(last.at), ly = Y(last.hr);
-        svg.append(svgEl('circle', { cx: lx, cy: ly, r: 10, fill: last.in ? '#34d17f' : '#ff5b5b', stroke: '#061229', 'stroke-width': 3 }));
-        svg.append(svgEl('text', { x: lx - 18, y: ly + 42, 'text-anchor': 'end', fill: '#f5f7fa', 'font-size': 26, stroke: '#0a1a36', 'stroke-width': 8, 'paint-order': 'stroke' }, `YOU · ${last.hr}`));
+        svg.append(svgEl('circle', { cx: lx, cy: ly, r: 10, fill: last.in ? '#34d17f' : '#f2d13a', stroke: '#061229', 'stroke-width': 3 }));
+        svg.append(svgEl('text', { x: lx - 18, y: ly + 42, 'text-anchor': 'end', fill: last.in ? '#f5f7fa' : '#f2d13a', 'font-size': 26, stroke: '#0a1a36', 'stroke-width': 8, 'paint-order': 'stroke' }, `YOU · ${last.hr}`));
     }
 }
 
-function renderBullseye(t) {
+const HELD = 'held while HR is high';
+
+function renderBullseye(t, over) {
     const { be } = z2Scores(t);
     const rec = z2RecordAtStart?.bullseye ?? 0;
     setText($('#be-streak'), String(be.streak));
+    setText($('#be-sub'), over ? HELD : 'strokes inside the 3 ring');
     setText($('#be-best'), String(be.best));
     setText($('#be-record'), String(Math.max(rec, be.best)));
     setText($('#be-score'), be.score.toLocaleString());
@@ -915,12 +928,12 @@ function renderBullseye(t) {
     });
 }
 
-const RH_WORDS = { rushed: 'Rushed', slow: 'Slow slide', short: 'Short', long: 'Long', paused: 'HR high', warmup: 'Settling' };
-function renderRhythm(t) {
+const RH_WORDS = { rushed: 'Rushed', slow: 'Slow slide', short: 'Short', long: 'Long', warmup: 'Settling' };
+function renderRhythm(t, over) {
     const { rh } = z2Scores(t);
     const rec = z2RecordAtStart?.rhythm ?? 0;
     setText($('#rh-streak'), String(rh.streak));
-    setText($('#rh-best'), `best tonight ${rh.best} · record ${Math.max(rec, rh.best)}`);
+    setText($('#rh-best'), over ? HELD : `best tonight ${rh.best} · record ${Math.max(rec, rh.best)}`);
     const l = rh.last;
     setText($('#rh-ratio'), l ? `1:${l.ratio.toFixed(1)}` : '—');
     setText($('#rh-drive'), l ? `${l.drive.toFixed(2)}s` : '—');
@@ -947,14 +960,14 @@ function renderRhythm(t) {
     const bars = rh.bars;
     bars.forEach((b, i) => {
         const y = pad.t + (rows - bars.length + i) * rowH + rowH * 0.18, h = rowH * 0.64;
-        const bad = !['smooth', 'warmup'].includes(b.verdict);
+        const bad = !['smooth', 'warmup', 'paused'].includes(b.verdict);
         const lastBar = i === bars.length - 1;
         const op = lastBar ? 1 : 0.45 + 0.45 * (i / bars.length);
         svg.append(svgEl('rect', { x: X(0), y, width: X(1) - X(0), height: h, fill: '#5cc8ff', 'fill-opacity': op }));
         svg.append(svgEl('rect', { x: X(1) + 2, y, width: Math.max(0, X(1 + Math.min(b.ratio, maxU - 1)) - X(1) - 2), height: h, fill: bad ? '#ffb020' : '#9aa8c0', 'fill-opacity': op * (bad ? 1 : 0.6) }));
-        const word = b.verdict === 'smooth' ? `1:${b.ratio.toFixed(1)}` : RH_WORDS[b.verdict];
+        const word = ['smooth', 'paused'].includes(b.verdict) ? `1:${b.ratio.toFixed(1)}` : RH_WORDS[b.verdict];
         svg.append(svgEl('text', { x: W - pad.r + 14, y: y + h * 0.78, fill: bad ? '#ffb020' : lastBar ? '#f5f7fa' : '#9aa8c0', 'font-size': Math.min(26, h * 0.95) },
-            lastBar && bad && b.verdict !== 'paused' ? `${word.toUpperCase()} · RESET` : word));
+            lastBar && bad ? `${word.toUpperCase()} · RESET` : word));
     });
 }
 
