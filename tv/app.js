@@ -735,6 +735,7 @@ function render() {
     setText(warn, diff.length ? `Doesn't match the plan: ${diff.join(' · ')}` : '');
     renderTargetText(t, hasTarget);
     nav = navLogic.follow(nav, phaseNow());
+    if (keyTest && phaseNow() !== 'setup') closeKeyTest();      // rowing started
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
     if (nav.page !== shownPage) { if (nav.page === 'log' || nav.page === 'plan') lpRecent(true); shownPage = nav.page; }
@@ -1938,8 +1939,69 @@ window.ergtvBack = () => {
     return r.action !== 'close';
 };
 
+// ---------- button test (keytest.js) ----------
+// Hold OK on Setup, before the first stroke. While it's open MainActivity
+// sends every key here (window.ergtvKey) instead of to the page.
+let keyTest = null;              // keyTestLogic state while open
+let okDownAt = null;             // when OK went down on Setup
+
+function openKeyTest() {
+    keyTest = keyTestLogic.initial();
+    $('#help').hidden = true;
+    clearTimeout(helpTimer);
+    if (NATIVE) window.PM5Android.keyTest?.(true);
+    slog('button test open');
+    renderKeyTest();
+}
+
+function closeKeyTest() {
+    if (!keyTest) return;
+    slog(`button test closed seen=${keyTest.seen.join(',')} other=${keyTest.other.join(',')}`);
+    keyTest = null;
+    if (NATIVE) window.PM5Android.keyTest?.(false);
+    renderKeyTest();
+}
+
+window.ergtvKey = (name) => {
+    if (!keyTest) return;
+    if (name === 'KEYCODE_BACK') { closeKeyTest(); return; }
+    keyTest = keyTestLogic.press(keyTest, name);
+    renderKeyTest();
+};
+
+function renderKeyTest() {
+    $('#keytest').hidden = !keyTest;
+    if (!keyTest) return;
+    const { seen, other, last } = keyTest;
+    setText($('#kt-label'), last?.label ?? 'Press a button');
+    setText($('#kt-name'), last && last.name !== last.label ? last.name : '');
+    $('#kt-groups').replaceChildren(...keyTestLogic.GROUPS.map(g => {
+        const row = document.createElement('div');
+        row.className = 'kt-row';
+        const cap = document.createElement('div');
+        cap.className = 'cap';
+        cap.textContent = g.cap;
+        row.append(cap, ...g.buttons.map(b => {
+            const el = document.createElement('div');
+            el.className = 'kt-key';
+            el.classList.toggle('on', seen.includes(b.id));
+            el.textContent = b.label;
+            return el;
+        }));
+        return row;
+    }));
+    setText($('#kt-other'), other.length ? `Other keys seen: ${other.join(', ')}` : '');
+}
+
+// A desktop browser has no Android key names: enough of them to try the page.
+const BROWSER_KEYS = { ArrowUp: 'DPAD_UP', ArrowDown: 'DPAD_DOWN', ArrowLeft: 'DPAD_LEFT', ArrowRight: 'DPAD_RIGHT', Enter: 'DPAD_CENTER', Escape: 'BACK' };
+
 function onKey(e) {
     nudgeToolbar();
+    if (keyTest) {
+        if (!NATIVE && !e.repeat) window.ergtvKey(`KEYCODE_${BROWSER_KEYS[e.key] ?? e.key.toUpperCase()}`);
+        e.preventDefault(); return;
+    }
     if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') {
         if (!window.ergtvBack() && !NATIVE) toast('Back again would close the app on the TV');
         e.preventDefault(); return;
@@ -2000,7 +2062,15 @@ function onSetupKey(e) {
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
             else moveBoat(1, e);                      // slower
             break;
-        case 'Enter': toggleHelp(); break;
+        case 'Enter': {
+            const now = e.timeStamp || performance.now();
+            if (!e.repeat) { okDownAt = now; toggleHelp(); }
+            else if (okDownAt !== null && now - okDownAt >= keyTestLogic.HOLD_MS) {
+                okDownAt = null;
+                if (phaseNow() === 'setup') openKeyTest();
+            }
+            break;
+        }
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;
     }

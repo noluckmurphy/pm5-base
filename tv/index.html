@@ -22,6 +22,7 @@
         <script src="logplan.js"></script>
         <script src="planedit.js"></script>
         <script src="zone2.js"></script>
+        <script src="keytest.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -416,8 +417,22 @@
             <p><b>Finish</b> ← → or 1–0 RPE (0 = 10), OK saves</p>
             <p><b>Log</b> ↑ ↓ pick a session, OK opens it · ← → type · ↑ from the top shows the trend</p>
             <p><b>Plan</b> ↑ ↓ pick a day, OK loads it into Setup · → targets and race plans</p>
-            <p><b>OK</b> this help</p>
+            <p><b>OK</b> this help · hold it on Setup for the button test</p>
             <p id="help-version" class="muted"></p>
+        </div>
+
+        <div id="keytest" hidden>
+            <div class="kt-head">
+                <div>
+                    <div class="page-title">Button test</div>
+                    <div class="page-sub">Press each button once. It lights up if the TV lets Erg TV see it.</div>
+                </div>
+                <div class="hint-keys">BACK closes</div>
+            </div>
+            <div class="kt-last"><span id="kt-label"></span><span id="kt-name"></span></div>
+            <div id="kt-groups"></div>
+            <div id="kt-other"></div>
+            <div class="kt-foot">Skip HOME, TV, INPUT, APPS, Netflix, Google Play, the mic and power: they can leave Erg TV.</div>
         </div>
     </body>
 </html>

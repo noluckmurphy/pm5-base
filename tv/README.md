@@ -100,6 +100,12 @@ Each TV change appends `{ at, by: 'tv', action, date, summary, before }` to
 `workout-logs`. Fold any `by: 'tv'` entries into `rowing/current-plan.md`
 the next time a session is logged.
 
+**Button test:** hold OK for a second on Setup, before the first stroke. Each
+button lights up if the TV passes it to the app, and keys that match no button
+are listed by their Android name (`keytest.js`, pinned by
+`test/keytest.test.mjs`). Every press is also written to the app's log as
+`button test: …`. Back closes it.
+
 Back lights the strip; ← → pick a page, OK opens it, Back again closes the
 app. The app moves to Race on the first stroke and to Finish once when the
 workout ends, and the strip stays on Race from the first stroke until the
