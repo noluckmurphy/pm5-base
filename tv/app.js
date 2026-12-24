@@ -1636,7 +1636,7 @@ function onLogKey(e) {
 // Plan: the on-deck session, then the days after it (selectable).
 const plItems = () => {
     if (!planData) return [];
-    const deck = logPlan.onDeck(planData, todayKey(), lpRecent().map(f => logPlan.localDate(f?.startedAt)).filter(d => d === todayKey()));
+    const deck = logPlan.onDeck(planData, todayKey(), logPlan.rowedToday(planData, todayKey(), lpRecent()) ? [todayKey()] : []);
     if (!deck) return [];
     return [deck, ...logPlan.then(planData, deck.date, 5)];
 };

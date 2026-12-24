@@ -115,6 +115,16 @@ const logPlan = {
         return out;
     },
 
+    // Whether today's planned row is done, from the session files on the TV.
+    // A Just Row on a day with a programmed piece (2×2000m) is the warm-up or
+    // cool-down, so it doesn't count (Kyle, Dec 24 2026). Zone 2 days have no
+    // piece and can be rowed as a Just Row, so there it does.
+    rowedToday(data, today, files = []) {
+        const planned = data?.days?.[today]?.piece;
+        return files.some(f => logPlan.localDate(f?.startedAt) === today
+            && !(planned && f?.program?.kind === 'just-row'));
+    },
+
     // The next rowing session: today's if it isn't in the log yet, else the
     // next one. Rest/lift days are skipped.
     onDeck(data, today, done = []) {

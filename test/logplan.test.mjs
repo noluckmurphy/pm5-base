@@ -75,3 +75,15 @@ test('dates and times', () => {
     assert.equal(L.ladderPos(412), 1);
     assert.equal(L.addDays('2026-11-30', 1), '2026-12-01');
 });
+
+test('rowedToday: a Just Row warm-up leaves a programmed session on deck', () => {
+    const today = '2026-12-24';
+    const at = new Date(2026, 11, 24, 14, 50).toISOString();
+    const file = kind => ({ startedAt: at, program: { kind } });
+    const plan = { days: { [today]: { kind: 'row', piece: { kind: 'distance', total: 2000, reps: 2, rest: 300 } } } };
+    assert.equal(L.rowedToday(plan, today, [file('just-row')]), false);
+    assert.equal(L.rowedToday(plan, today, [file('just-row'), file('distance')]), true);
+    assert.equal(L.rowedToday(plan, '2026-12-25', [file('distance')]), false);
+    // Zone 2 has no programmed piece: a Just Row is the session
+    assert.equal(L.rowedToday({ days: { [today]: { kind: 'row' } } }, today, [file('just-row')]), true);
+});
