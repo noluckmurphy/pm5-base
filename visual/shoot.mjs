@@ -69,6 +69,8 @@ const game = (view, at) => async (page) => {
 };
 export const SCENES = {
     'setup': async () => {},
+    // Threshold day, but the PM5 is set to 500m intervals: Setup offers Saturday's race pace.
+    'setup-suggest': (page) => page.evaluate(() => window.pm5tv.inject({ workoutDuration: 500, workoutDurationType: 0x80, workoutType: 7, workoutState: 0 })),
     'finish-compare': async (page) => {
         await page.evaluate((f) => window.pm5tv.showSaved(f), fileOn('2026-12-18T01'));   // Dec 17 threshold 3x1500m
     },

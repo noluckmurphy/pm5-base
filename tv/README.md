@@ -23,7 +23,7 @@ Run it locally with `python3 -m http.server 8000` from the repo root and open
 `http://localhost:8000/tv/`. Pick **Demo workout** to try it with no PM5.
 
 To get it on the TV: HDMI from the Mac, or Chrome's menu → Cast → Cast tab.
-Press **F** for full screen and **S** for settings. The top bar hides while
+Press **F** for full screen. The top bar hides while
 you row; move the mouse to bring it back.
 
 The maths is in `tv-logic.js` and is pinned by `test/tv-logic.test.mjs`.
@@ -36,7 +36,11 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 `test/nav.test.mjs`):
 
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
-  is set to, and Concept2 workout ideas in PM5-only mode.
+  is set to, and Concept2 workout ideas in PM5-only mode. When the PM5's
+  workout looks like another session type, the bottom line says so and →
+  switches to it (`tvLogic.suggestSession`). It uses the matching plan day's
+  targets when there is one within two weeks, never switches by itself, and
+  says nothing when the piece could be two types.
 * **Race**: the live split breakdown and tiles.
   On Zone 2 and PM5 only (Just Row) days, ← → switch the Race page between
   Numbers, Channel (HR between the Zone 2 banks, a gate a minute after an

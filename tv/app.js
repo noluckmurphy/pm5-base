@@ -363,6 +363,32 @@ const vsLastCell = (delta) => {
     return { text: fmtDelta(delta), dir };
 };
 
+// The session the PM5's workout looks like, when Setup is on another one
+// (#6). Only before the first stroke, and never against a type picked on the
+// remote. Setup offers it; → takes it.
+function suggestion() {
+    if (manual?.preset || tracker.pieces.length || tracker.finished) return null;
+    const chunk = armedChunk();
+    const type = tracker.program.workoutType;
+    // Mixed intervals (types 8 and 9, like 1500m + 500m) only show their first
+    // piece, which isn't enough to tell what the session is.
+    if (!chunk || type === undefined || type === 8 || type === 9) return null;
+    const t = target();
+    return tvLogic.suggestSession({
+        chunk, interval: !SINGLE_PIECE_TYPES.includes(type),
+        preset: t.preset, piece: t.fromPlan ? planDay?.piece : null, days: planDays, today: todayKey(),
+    });
+}
+
+function takeSuggestion(s) {
+    slog(`suggestion taken ${s.preset} ${s.date ?? ''}`);
+    if (s.date) { loadPlanDay({ ...planDays[s.date], date: s.date }); queueRender(); return; }
+    manual = { date: todayKey(), preset: s.preset, shift: 0, boat: null };
+    persist();
+    toast(tvLogic.PRESETS[s.preset].label);
+    queueRender();
+}
+
 // ---------- breakdown ----------
 // The PM5's programmed piece before the first stroke (on the starting
 // block), or null for Just Row / nothing programmed yet.
@@ -1048,7 +1074,12 @@ function renderSetup(t, hasTarget, chunk, diff) {
     else {
         const what = chunk.total > 0 ? lengthText(chunk.kind, chunk.total) : 'Just row';
         const rest = tracker.restSeconds ? `, ${tvLogic.formatClock(tracker.restSeconds)} rest` : '';
-        if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
+        const like = suggestion();
+        if (like) {
+            const which = like.date && like.date !== todayKey() ? ` (${logPlan.dayLabel(like.date)})` : '';
+            pm5.dataset.kind = 'warn';
+            setText($('#su-pm5-text'), `PM5: ${what}${rest} · looks like ${tvLogic.PRESETS[like.preset].label}${which} · → switches`);
+        } else if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
         else { pm5.dataset.kind = 'ok'; setText($('#su-pm5-text'), `PM5: ${what}${rest}${piece ? ' · matches the plan' : ''}`); }
     }
 
@@ -1990,7 +2021,11 @@ function onFinishKey(e) {
 function onSetupKey(e) {
     switch (e.key) {
         case 'ArrowLeft': changePreset(-1); break;
-        case 'ArrowRight': changePreset(1); break;
+        case 'ArrowRight': {
+            const like = suggestion();
+            if (like) takeSuggestion(like); else changePreset(1);
+            break;
+        }
         case 'ArrowUp':
             if (showingWods(target())) { wodBucket = Math.max(0, wodBucket - 1); queueRender(); }
             else moveBoat(-1, e);                     // faster
