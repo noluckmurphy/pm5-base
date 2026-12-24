@@ -31,6 +31,7 @@ the TV.
 
 - **Data**: `fixtures/plan.json` and `fixtures/workouts/` are frozen copies of
   `plan/today.json` and `workouts/` on the `workout-logs` branch (Dec 17 2026).
+  `fixtures/zone2-row.json` is the Dec 23 Zone 2 row, replayed by the `z2-*` scenes.
 - **Clock**: Thu Dec 17 2026, 8:00 PM Central.
 - **Bridge**: a fake `window.PM5Android` (plan, session files, PM5 connected),
   so the page runs its native-app paths.

@@ -88,6 +88,14 @@ test('HR over the ceiling pauses scoring without breaking a streak', () => {
     assert.equal(Z.channel(strokes.slice(0, 15), BAND).paused, true);
 });
 
+test('progress: share done and where the piece ends at the average pace', () => {
+    assert.deepEqual(Z.progress({ kind: 'time', total: 1800 }, 900, 3300), { kind: 'time', total: 1800, done: 0.5, finish: 6600 });
+    assert.deepEqual(Z.progress({ kind: 'distance', total: 6000 }, 600, 2000), { kind: 'distance', total: 6000, done: 1 / 3, finish: 1800 });
+    assert.equal(Z.progress({ kind: 'time', total: 1800 }, 10, 40).finish, null);
+    assert.equal(Z.progress({ kind: 'time', total: 0 }, 60, 200).kind, null);
+    assert.equal(Z.progress(null, 60, 200).finish, null);
+});
+
 test('records keep the best streaks across rows', () => {
     assert.deepEqual(Z.records({ bullseye: 40 }, { bullseye: 39, rhythm: 12 }), { records: { bullseye: 40, rhythm: 12 }, changed: true });
     assert.equal(Z.records({ bullseye: 40, rhythm: 12 }, { bullseye: 39, rhythm: 12 }).changed, false);

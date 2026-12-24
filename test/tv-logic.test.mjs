@@ -164,6 +164,9 @@ test('race strip position and gap text (#29)', () => {
 test('HR zones by heart-rate reserve: max 177, resting 52', () => {
     assert.deepEqual(L.hrBoundsFrom(177, 52), [127, 140, 152, 165]);
     assert.deepEqual(L.DEFAULT_HR_BOUNDS, [127, 140, 152, 165]);
+    // Max 174 (Dec 12 2k test): Zone 2 is 125–137, Zone 3 138–149, as in the plan.
+    assert.deepEqual(L.hrBoundsFrom(174, 52), [125, 138, 150, 162]);
+    assert.equal(L.hrZone(137, L.hrBoundsFrom(174, 52)), 2);
     assert.equal(L.hrBoundsFrom(undefined, 52), null);
     assert.equal(L.hrBoundsFrom(50, 52), null);
     assert.equal(L.hrZone(139, L.DEFAULT_HR_BOUNDS), 2);

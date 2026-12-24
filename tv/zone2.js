@@ -177,6 +177,21 @@ const zone2Logic = {
         return { streak, best, paused, ref, bars: bars.slice(-12), last };
     },
 
+    // Where the piece stands, for the stats row. `finish` = the metres (timed
+    // piece) or seconds (distance piece) it ends on at the average pace so far,
+    // null until there's half a minute to go on.
+    progress(chunk, secs, metres) {
+        const kind = chunk?.total > 0 ? chunk.kind : null;
+        if (!kind) return { kind: null, total: null, done: 0, finish: null };
+        const at = kind === 'time' ? secs : metres;
+        const other = kind === 'time' ? metres : secs;
+        return {
+            kind, total: chunk.total,
+            done: Math.min(1, Math.max(0, at / chunk.total)),
+            finish: secs >= 30 && metres > 0 ? other * chunk.total / at : null,
+        };
+    },
+
     // Best streaks for the record book: { bullseye, rhythm } kept across rows.
     records(prev, now) {
         const out = { ...(prev ?? {}) };
