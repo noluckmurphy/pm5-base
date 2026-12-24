@@ -1847,6 +1847,30 @@
       ],
       "rates": "20 / 20 / 20 / 20 / 20 / 19 / 20 / 20 / 20 / 21",
       "file": "2026-12-23-1459-zone2-1x1800s.json"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "threshold",
+      "title": "Threshold · 2×2000m",
+      "workout": "2×2000m / 5:00r",
+      "detail": "15:16.8 · 4,000m · RPE 7",
+      "avg": 114.6,
+      "verdict": "qualifying",
+      "tone": "good",
+      "note": "1:54.6, 0.5s under the 1:55.1 fast end at RPE 7: first qualifying session under the new rules (1 of 2). A dead match for Dec 8 (1:54.6, HR 154/161) despite travel and legs 48h before. Piece 2 closed 1:52.4.",
+      "rpe": 7,
+      "hr": 158,
+      "hrRange": [
+        127,
+        171
+      ],
+      "splits": [
+        114.6,
+        114.5
+      ],
+      "rates": "26 / 26",
+      "spread": 0.1,
+      "file": "2026-12-24-1513-threshold-2x2000m.json"
     }
   ],
   "targets": {
@@ -1861,9 +1885,9 @@
       "label": "Threshold",
       "fast": 115.1,
       "slow": 116.1,
-      "beats": 0,
+      "beats": 1,
       "misses": 0,
-      "note": "Raised 0.4s (new rule, Dec 8's 1:54.6 was strong). Dec 17 on target at 1:55.6. Qualifying: 1:54.7 at RPE ≤7."
+      "note": "Dec 24 qualifying at 1:54.6, RPE 7 (1 of 2). Next qualifying session raises to 1:54.7–1:55.7."
     },
     "zone2": {
       "label": "Zone 2 · heart rate",
@@ -2052,6 +2076,11 @@
       "at": "2026-12-23T21:40:00Z",
       "by": "claude",
       "summary": "Logged Dec 23 Zone 2 30′ (2:13.8, HR avg 132, max 137)"
+    },
+    {
+      "at": "2026-12-24T21:45:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 24 threshold 2×2000m (1:54.6, RPE 7, qualifying 1 of 2)"
     }
   ],
   "updatedBy": "claude"
