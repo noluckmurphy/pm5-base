@@ -377,25 +377,32 @@ const vsLastCell = (delta) => {
 };
 
 // The session the PM5's workout looks like, when Setup is on another one
-// (#6). Only before the first stroke, and never against a type picked on the
-// remote. Setup offers it; → takes it.
+// (#6). Only before the first stroke. A type picked on the remote is only
+// questioned when the PM5 is set to the plan's own piece, so a forgotten pick
+// can't hide the plan. Setup offers it; → takes it.
 function suggestion() {
-    if (manual?.preset || tracker.pieces.length || tracker.finished) return null;
+    if (tracker.pieces.length || tracker.finished) return null;
     const chunk = armedChunk();
     const type = tracker.program.workoutType;
     // Mixed intervals (types 8 and 9, like 1500m + 500m) only show their first
     // piece, which isn't enough to tell what the session is.
     if (!chunk || type === undefined || type === 8 || type === 9) return null;
     const t = target();
+    const interval = !SINGLE_PIECE_TYPES.includes(type);
+    if (manual?.preset) {
+        if (!planDay) return null;
+        const s = tvLogic.suggestSession({ chunk, interval, preset: t.preset, days: { [planDayDate]: planDay }, today: todayKey() });
+        return s?.date ? s : null;
+    }
     return tvLogic.suggestSession({
-        chunk, interval: !SINGLE_PIECE_TYPES.includes(type),
+        chunk, interval,
         preset: t.preset, piece: t.fromPlan ? planDay?.piece : null, days: planDays, today: todayKey(),
     });
 }
 
 function takeSuggestion(s) {
     slog(`suggestion taken ${s.preset} ${s.date ?? ''}`);
-    if (s.date) { loadPlanDay({ ...planDays[s.date], date: s.date }); queueRender(); return; }
+    if (s.date) { loadPlanDay({ ...(s.date === planDayDate ? planDay : planDays[s.date]), date: s.date }); queueRender(); return; }
     manual = { date: todayKey(), preset: s.preset, shift: 0, boat: null };
     persist();
     toast(tvLogic.PRESETS[s.preset].label);
