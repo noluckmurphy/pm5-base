@@ -182,6 +182,19 @@ async function changePlan(action, date) {
     }
 }
 
+// ---------- app updates (#13, Updater.kt) ----------
+// One check at launch. A newer build shows on Setup before the first stroke
+// and OK installs it; Android asks before it replaces the app. Once an
+// install fails or is cancelled the offer goes away until the next launch.
+let update = null;               // { state: 'available' | 'working' | 'permission', version }
+window.ergtvUpdate = (state, version, msg) => {
+    slog(`update ${state} ${version} ${msg}`);
+    update = state === 'failed' ? null : { state, version };
+    if (msg) toast(msg);
+    queueRender();
+};
+const updateOffered = () => !!update && update.state !== 'working' && !tracker.pieces.length && !session.finishedAt;
+
 // ---------- live state ----------
 let monitor = null;
 let state = {};
@@ -1082,6 +1095,11 @@ function renderSetup(t, hasTarget, chunk, diff) {
         } else if (diff.length) { pm5.dataset.kind = 'warn'; setText($('#su-pm5-text'), `PM5 doesn't match the plan: ${diff.join(' · ')}`); }
         else { pm5.dataset.kind = 'ok'; setText($('#su-pm5-text'), `PM5: ${what}${rest}${piece ? ' · matches the plan' : ''}`); }
     }
+
+    // The last tile makes room for an app update when there is one.
+    const up = update && !tracker.pieces.length;
+    setText($('#su-tip-cap'), up ? `App update · ${update.version}` : 'Not feeling the plan?');
+    setText($('#su-tip'), !up ? 'PM5 only → Concept2 workout ideas' : update.state === 'working' ? 'Getting it ready…' : 'OK installs it');
 
     setText($('#su-type'), kind);
     setText($('#su-boat-big'), Number.isFinite(t.boat) ? tvLogic.formatPace(t.boat) : 'Off');
@@ -2034,7 +2052,9 @@ function onSetupKey(e) {
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
             else moveBoat(1, e);                      // slower
             break;
-        case 'Enter': toggleHelp(); break;
+        case 'Enter':
+            if (updateOffered()) window.PM5Android.updateInstall(); else toggleHelp();
+            break;
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;
     }
@@ -2114,6 +2134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (NATIVE) {
         startNative();
+        try { window.PM5Android.updateCheck?.(); } catch { /* old app */ }
         return;
     }
 

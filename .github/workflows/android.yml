@@ -46,6 +46,7 @@ jobs:
       # https://github.com/<owner>/pm5-base/releases/download/tv-latest/erg-tv.apk
       # claude/* branch builds go to `tv-preview` instead, so trying out a
       # branch never changes what the TV gets from tv-latest.
+      # The app reads versionCode=N from the notes to offer updates (Updater.kt).
       - name: Publish the APK to a rolling release
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/claude/')
         env:
@@ -56,4 +57,4 @@ jobs:
             gh release create "$TAG" --prerelease --title "Erg TV ($TAG)" \
               --notes "Rolling build of the Android TV app. Install with: adb install -r -g erg-tv.apk"
           gh release upload "$TAG" out/erg-tv.apk --clobber
-          gh release edit "$TAG" --notes "Rolling build of the Android TV app from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Install with: adb install -r -g erg-tv.apk"
+          gh release edit "$TAG" --notes "Rolling build of the Android TV app from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}, versionCode=${GITHUB_RUN_NUMBER}. Install with: adb install -r -g erg-tv.apk"

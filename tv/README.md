@@ -102,6 +102,21 @@ Each TV change appends `{ at, by: 'tv', action, date, summary, before }` to
 `workout-logs`. Fold any `by: 'tv'` entries into `rowing/current-plan.md`
 the next time a session is logged.
 
+### App updates on the TV
+
+At launch the app checks the `tv-latest` release (`Updater.kt`), which only
+master builds publish. When its `versionCode` is newer, the last tile on
+Setup offers it before the first stroke, and OK downloads it and opens
+Android's own install prompt. Nothing installs without that prompt. The
+first time, Android asks to allow installs from Erg TV; from the Mac, this
+does the same:
+
+```
+adb shell appops set net.noluck.ergtv REQUEST_INSTALL_PACKAGES allow
+```
+
+### Back and the page strip
+
 Back lights the strip; ← → pick a page, OK opens it, Back again closes the
 app. The app moves to Race on the first stroke and to Finish once when the
 workout ends, and the strip stays on Race from the first stroke until the
