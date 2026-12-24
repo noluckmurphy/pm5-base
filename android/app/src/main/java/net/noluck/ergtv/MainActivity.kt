@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var saver: WorkoutSaver
     private lateinit var plans: PlanStore
     private var wantConnection = false
+    @Volatile private var keyTest = false
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -144,6 +145,11 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun planSave(json: String, sha: String, message: String) = plans.save(json, sha, message)
 
+        // Button test (tv/keytest.js): while on, every key goes to the page by
+        // name instead of doing its job.
+        @JavascriptInterface
+        fun keyTest(on: Boolean) { keyTest = on }
+
         @JavascriptInterface
         fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     }
@@ -201,6 +207,21 @@ class MainActivity : Activity() {
     // only Back on the strip closes the app. The page answers through
     // window.ergtvBack(): true = it used the key, false = close.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (keyTest && ::web.isInitialized) {
+            // Back closes the test, so it reports on the way up: its key-up
+            // must not reach the Back handling below.
+            val report = if (event.keyCode == KeyEvent.KEYCODE_BACK) event.action == KeyEvent.ACTION_UP
+                else event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+            if (report) {
+                val name = KeyEvent.keyCodeToString(event.keyCode)
+                AppLog.i("button test: $name code=${event.keyCode} scan=${event.scanCode}")
+                js("window.ergtvKey && window.ergtvKey(${q(name)})")
+            }
+            return when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE -> super.dispatchKeyEvent(event)
+                else -> true
+            }
+        }
         if (event.keyCode == KeyEvent.KEYCODE_BACK && ::web.isInitialized) {
             if (event.action == KeyEvent.ACTION_UP) {
                 web.evaluateJavascript("(window.ergtvBack ? window.ergtvBack() : false)") { result ->

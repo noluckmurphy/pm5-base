@@ -208,6 +208,21 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
     box-shadow: 0 1vh 4vh rgba(0,0,0,.5);
 }
 
+/* ---------- button test (hold OK on Setup) ---------- */
+#keytest { position: fixed; inset: var(--strip) 0 0; z-index: 13; background: var(--bg); padding: 2.6vh 3vw; display: flex; flex-direction: column; gap: 2vh; font-family: var(--num); }
+#keytest[hidden] { display: none; }
+.kt-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.kt-last { display: flex; align-items: baseline; gap: 2vw; height: 11vh; }
+#kt-label { font-size: 10vh; line-height: 11vh; font-weight: 800; }
+#kt-name { font-size: 3.6vh; font-weight: 600; color: var(--muted); }
+#kt-groups { display: flex; flex-direction: column; gap: 1.3vh; }
+.kt-row { display: flex; align-items: center; gap: .7vw; }
+.kt-row .cap { width: 15vw; flex-shrink: 0; }
+.kt-key { min-width: 5.6vw; padding: 0 1vw; height: 6.6vh; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 3.2vh; font-weight: 700; color: var(--muted); border: 1px solid var(--dim); border-radius: 1vh; }
+.kt-key.on { background: var(--on); border-color: var(--on); color: var(--bg); }
+#kt-other { font-size: 3.2vh; font-weight: 600; color: var(--slow); min-height: 4vh; }
+.kt-foot { margin-top: auto; font-size: 2.8vh; font-weight: 600; color: var(--muted); }
+
 /* ---------- rest coaching cards (#10) ---------- */
 #coach {
     position: absolute; left: 2vw; right: 2vw; top: 17vh; bottom: 8vh; z-index: 5;
