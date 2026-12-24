@@ -37,7 +37,7 @@ let planDays = {};                       // every day in today.json (the 2k coun
 let planSource = 'none';                 // 'live' | 'saved' (last copy read) | 'bundled' | 'none'
 let planSha = null;                      // the branch file's sha (TV app only): a save needs it
 let planRev = 0;                         // bumps on every plan load or change (re-render)
-let manual = saved.manual?.date === todayKey() ? saved.manual : null;   // { date, preset, shift, boat }
+let manual = tvLogic.restoreManual(saved.manual, todayKey());   // { date, preset, shift, boat }
 let freeBoat = Number.isFinite(saved.freeBoat) ? saved.freeBoat : null;  // PM5-only boat, kept across days
 // HR zones: today.json targets.hr { max, rest } when the plan has it, else
 // the built-in baseline. (An older build saved the bounds in localStorage;
@@ -1004,7 +1004,7 @@ const lengthText = (kind, v) => kind === 'time' ? tvLogic.formatClock(v) : `${v}
 function renderSetup(t, hasTarget, chunk, diff) {
     const d = new Date();
     const src = t.fromPlan ? (planSource === 'live' ? 'from your plan' : 'from your plan (saved copy)')
-        : manual?.preset ? 'picked on the remote' : planDay ? 'from your plan' : 'no plan for today';
+        : manual?.preset ? (planDay ? `not your plan (${planDay.title ?? planDay.label})` : 'picked on the remote') : planDay ? 'from your plan' : 'no plan for today';
     const loaded = t.fromPlan && planDayDate && planDayDate !== todayKey() ? ` · loaded from Plan (${logPlan.dayLabel(planDayDate)})` : '';
     setText($('#su-sub'), `${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })} · ${src}${loaded}`);
     const kind = tvLogic.PRESETS[t.preset]?.label ?? '';
@@ -1890,9 +1890,10 @@ function changePreset(dir) {
     const cur = target().preset;
     const i = Math.max(0, PRESET_ORDER.indexOf(cur));
     const next = PRESET_ORDER[(i + dir + PRESET_ORDER.length) % PRESET_ORDER.length];
-    manual = { date: todayKey(), preset: next, shift: 0, boat: null };
+    const pick = tvLogic.pickPreset(next, planDay?.preset);
+    manual = pick ? { date: todayKey(), preset: pick, shift: 0, boat: null } : null;
     persist();
-    toast(tvLogic.PRESETS[next].label);
+    toast(pick ? tvLogic.PRESETS[pick].label : `Your plan: ${planDay.title ?? planDay.label}`);
     queueRender();
 }
 
