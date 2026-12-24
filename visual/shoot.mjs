@@ -69,6 +69,7 @@ const game = (view, at) => async (page) => {
 };
 export const SCENES = {
     'setup': async () => {},
+    'setup-off-plan': keys('ArrowRight'),      // a type picked on the remote
     'finish-compare': async (page) => {
         await page.evaluate((f) => window.pm5tv.showSaved(f), fileOn('2026-12-18T01'));   // Dec 17 threshold 3x1500m
     },
