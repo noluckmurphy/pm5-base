@@ -76,6 +76,7 @@ const logPlan = {
             title: `${logPlan.TYPE_NAMES[type] ?? 'Row'} · ${what}`, detail: t.distance ? `${Math.round(t.distance).toLocaleString('en-US')}m` : '',
             avg: t.avgPace, rpe: f.rpe ?? undefined, verdict: 'not logged yet', tone: 'muted',
             splits: pieces.length > 1 ? pieces.map(p => p.avgPace) : (pieces[0]?.splits ?? []).map(s => s.pace),
+            note: '',
         };
     },
 
