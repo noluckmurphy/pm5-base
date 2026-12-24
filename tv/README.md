@@ -36,11 +36,12 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
 `test/nav.test.mjs`):
 
 * **Setup**: today's plan, session type (← →), pace boat (↑ ↓), what the PM5
-  is set to, and Concept2 workout ideas in PM5-only mode. When the PM5's
-  workout looks like another session type, the bottom line says so and →
-  switches to it (`tvLogic.suggestSession`). It uses the matching plan day's
-  targets when there is one within two weeks, never switches by itself, and
-  says nothing when the piece could be two types.
+  is set to, and Concept2 workout ideas in PM5-only mode. A type picked with
+  ← → replaces the plan until you step back to the plan's type or restart the
+  app. When the PM5's workout looks like another session type, the bottom line
+  says so and → switches to it (`tvLogic.suggestSession`). It uses the matching
+  plan day's targets when there is one within two weeks, never switches by
+  itself, and says nothing when the piece could be two types.
 * **Race**: the live split breakdown and tiles.
   On Zone 2 and PM5 only (Just Row) days, ← → switch the Race page between
   Numbers, Channel (HR between the Zone 2 banks, a gate a minute after an
@@ -115,7 +116,13 @@ does the same:
 adb shell appops set net.noluck.ergtv REQUEST_INSTALL_PACKAGES allow
 ```
 
-### Back and the page strip
+### Back and the button test
+
+**Button test:** hold OK for a second on Setup, before the first stroke. Each
+button lights up if the TV passes it to the app, and keys that match no button
+are listed by their Android name (`keytest.js`, pinned by
+`test/keytest.test.mjs`). Every press is also written to the app's log as
+`button test: …`. Back closes it.
 
 Back lights the strip; ← → pick a page, OK opens it, Back again closes the
 app. The app moves to Race on the first stroke and to Finish once when the

@@ -219,3 +219,15 @@ test('HR zones by heart-rate reserve: max 177, resting 52', () => {
     assert.equal(L.hrZone(139, L.DEFAULT_HR_BOUNDS), 2);
     assert.equal(L.hrZone(165, L.DEFAULT_HR_BOUNDS), 5);
 });
+
+test('a session type picked on the remote never outlives the app or hides the plan', () => {
+    const today = '2026-12-24';
+    assert.equal(L.restoreManual({ date: today, preset: 'max', shift: 0, boat: null }, today), null);
+    const boat = { date: today, preset: null, shift: 0, boat: 115.4 };
+    assert.equal(L.restoreManual(boat, today), boat);
+    assert.equal(L.restoreManual(boat, '2026-12-25'), null);
+    assert.equal(L.restoreManual(undefined, today), null);
+    assert.equal(L.pickPreset('max', 'threshold'), 'max');
+    assert.equal(L.pickPreset('threshold', 'threshold'), null);   // back on the plan
+    assert.equal(L.pickPreset('threshold', undefined), 'threshold');
+});

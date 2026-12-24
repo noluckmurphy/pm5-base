@@ -157,6 +157,19 @@ const tvLogic = {
         return found && found.preset !== preset ? found : null;
     },
 
+    // What to keep of the last run's remote changes: today's boat, but never a
+    // session type. A type picked on the remote overrides the plan, and keeping
+    // it through a restart lost Kyle's 2×2000m on Dec 24 2026.
+    restoreManual(manual, today) {
+        return manual?.date === today && !manual.preset ? manual : null;
+    },
+
+    // ← → on the session type. Landing on the plan's own type means the plan
+    // (null), so its targets come back, not the generic ones for that type.
+    pickPreset(next, planPreset) {
+        return next === planPreset ? null : next;
+    },
+
     // Middle of a band, used as the pace-boat speed.
     bandMid(fast, slow) {
         return (fast + slow) / 2;
