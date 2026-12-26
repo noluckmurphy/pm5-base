@@ -118,7 +118,14 @@ adb shell appops set net.noluck.ergtv REQUEST_INSTALL_PACKAGES allow
 
 ### Back and the button test
 
-**Button test:** hold OK for a second on Setup, before the first stroke. Each
+**Remote menu:** OK on Setup, Race or Finish shows a picture of the arrow pad
+with what each button does on that page (`remotemenu.js`, pinned by
+`test/remotemenu.test.mjs`). Pressing a labelled arrow closes it and does the
+job; OK or 20 seconds closes it. While a workout is on, OK shows one line
+instead, so the numbers stay up. On Setup, OK installs an app update first when
+one is waiting. Log and Plan print their own keys.
+
+**Button test:** press Yellow on Setup or in the menu, before the first stroke. Each
 button lights up if the TV passes it to the app, and keys that match no button
 are listed by their Android name (`keytest.js`, pinned by
 `test/keytest.test.mjs`). Every press is also written to the app's log as

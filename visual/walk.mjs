@@ -7,7 +7,7 @@
 // shoot.mjs only sees the scenes someone thought to add. On Dec 24 2026 the
 // help card shipped running off the bottom of the TV under the "PM5
 // disconnected" banner, because no scene had either one open. So this starts
-// from each situation below, presses every remote key (and holds OK), and
+// from each situation below, presses every remote key, and
 // keeps going from each new screen up to DEPTH presses deep. Every distinct
 // screen is saved to visual/out/walk/ and measured:
 //   off-screen    text runs past the edge of the TV
@@ -26,7 +26,7 @@ const OUT = join(HERE, 'out/walk');
 const KNOWN = join(HERE, 'known.json');
 const DEPTH = 2;
 const MIN_VH = 1.9;             // 20px on a 1080p TV
-const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'hold Enter'];
+const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Yellow'];
 
 const args = process.argv.slice(2);
 const accept = args.includes('--accept');
@@ -125,15 +125,8 @@ const signature = (page) => page.evaluate(() => {
 });
 
 async function press(page, key) {
-    if (key === 'hold Enter') {
-        await page.evaluate(() => {
-            for (const [repeat, at] of [[false, 5000], [true, 5500], [true, 6050]]) {
-                const e = new KeyboardEvent('keydown', { key: 'Enter', repeat });
-                Object.defineProperty(e, 'timeStamp', { value: at });
-                document.dispatchEvent(e);
-            }
-            document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
-        });
+    if (key === 'Yellow') {
+        await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ColorF2Yellow' })));     // no such key on a PC
     } else await page.keyboard.press(key);
     await settle(page);
 }
@@ -152,7 +145,7 @@ async function walk(browser, origin, start) {
         const sig = await signature(page);
         if (!seen.has(sig)) {
             seen.add(sig);
-            const name = [start, ...path.map(k => k.replace('Arrow', '').replace(' ', '-').toLowerCase())].join('_');
+            const name = [start, ...path.map(k => k.replace('Arrow', '').toLowerCase())].join('_');
             const list = await page.evaluate(audit, MIN_VH);
             for (const e of errors) list.push({ kind: 'error', at: 'page', text: e });
             await page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.opacity = '0'; });

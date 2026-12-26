@@ -23,6 +23,7 @@
         <script src="planedit.js"></script>
         <script src="zone2.js"></script>
         <script src="keytest.js"></script>
+        <script src="remotemenu.js"></script>
         <script src="app.js"></script>
 
         <link rel="stylesheet" href="style.css">
@@ -406,19 +407,26 @@
             <div id="conn-sub"></div>
         </div>
 
-        <div id="help" hidden>
-            <h2>Remote</h2>
-            <p><b>Back</b> lights the page strip: ← → pick Setup, Race, Finish, Log or Plan, OK opens it, Back again closes the app (frees the PM5 for ErgData)</p>
-            <p class="muted">The app moves to Race on your first stroke and to Finish when the workout ends. From the first stroke to the end of the last piece (rests too) it stays on Race.</p>
-            <p><b>Setup</b> ← → session type (→ takes the one the PM5 looks like, when it's offered) · ↑ ↓ pace boat 0.1s, hold for 0.5s jumps (inside today's band)</p>
-            <p class="muted">PM5 only: ↑ sets a boat (starts 2:10, ±1s band; ↓ past 3:00 turns it off). Before you start, ↑ ↓ flip through Concept2 workout ideas.</p>
-            <p><b>Race</b> ↑ ↓ pace boat in rests (0.1s, hold for 0.5s) · in a long rest ← → flip coaching cards, OK hides them</p>
-            <p class="muted">Zone 2 and PM5 only: ← → switch views (Numbers, Channel, Bullseye, Rhythm), even while rowing. Threshold, max, race pieces and the 2k test always show the numbers. Nothing scores while HR is over the Zone 2 ceiling.</p>
-            <p><b>Finish</b> ← → or 1–0 RPE (0 = 10), OK saves</p>
-            <p><b>Log</b> ↑ ↓ pick a session, OK opens it · ← → type · ↑ from the top shows the trend</p>
-            <p><b>Plan</b> ↑ ↓ pick a day, OK loads it into Setup · → targets and race plans</p>
-            <p><b>OK</b> this help (on Setup it installs an app update first, when one is waiting) · hold it on Setup for the button test</p>
-            <p id="help-version" class="muted"></p>
+        <div id="remote-menu" hidden>
+            <div class="rm-head"><span class="rm-title">Remote</span><span id="rm-version"></span></div>
+            <svg class="rm-pad" viewBox="0 0 440 440" aria-hidden="true">
+                <circle class="ring" cx="220" cy="220" r="216"/>
+                <circle class="ok" cx="220" cy="220" r="92"/>
+                <path data-dir="up" d="M190 78 L220 48 L250 78"/>
+                <path data-dir="down" d="M190 362 L220 392 L250 362"/>
+                <path data-dir="left" d="M78 190 L48 220 L78 250"/>
+                <path data-dir="right" d="M362 190 L392 220 L362 250"/>
+            </svg>
+            <div class="rm-ok">OK</div>
+            <div class="rm-key" data-dir="up"><b></b><span></span></div>
+            <div class="rm-key" data-dir="down"><b></b><span></span></div>
+            <div class="rm-key" data-dir="left"><b></b><span></span></div>
+            <div class="rm-key" data-dir="right"><b></b><span></span></div>
+            <div class="rm-foot">
+                <div><i>OK</i>Close this</div>
+                <div><i>BACK</i>Other pages</div>
+                <div id="rm-yellow"><i class="yellow">YELLOW</i>Button test</div>
+            </div>
         </div>
 
         <div id="keytest" hidden>

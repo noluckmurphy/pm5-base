@@ -96,11 +96,13 @@ export const SCENES = {
     'log-list': toPage(3),
     'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
     'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },
-    // Hold OK on Setup, then a few presses and one key that is on no button.
+    // OK: the remote menu, with the PM5 lost (its banner must not show over it).
+    'menu-setup': async (page) => { await page.evaluate(() => window.pm5native.onState('disconnected', '{}')); await keys('Enter')(page); },
+    'menu-finish': async (page) => { await SCENES['finish-compare'](page); await keys('Enter')(page); },
+    // Yellow on Setup, then a few presses and one key that is on no button.
     'button-test': async (page) => {
         await page.evaluate(() => {
-            const down = (repeat, at) => { const e = new KeyboardEvent('keydown', { key: 'Enter', repeat }); Object.defineProperty(e, 'timeStamp', { value: at }); document.dispatchEvent(e); };
-            down(false, 5000); down(true, 5500); down(true, 6050);
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ColorF2Yellow' }));
             for (const k of ['DPAD_UP', 'DPAD_DOWN', 'DPAD_CENTER', '1', '2', 'SETTINGS', 'PROG_RED']) window.ergtvKey(`KEYCODE_${k}`);
         });
     },

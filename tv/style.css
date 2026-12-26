@@ -190,15 +190,34 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 #conn-title { font-size: 4.4vh; font-weight: 800; letter-spacing: .02em; }
 #conn-sub { font-size: 2.6vh; color: var(--muted); margin-top: .6vh; font-weight: 600; }
 
-#help {
-    position: fixed; inset: 12vh 25vw; z-index: 11; background: rgba(6,18,41,.98);
-    border-top: .6vh solid var(--accent); border-radius: var(--radius); padding: 4vh 3vw;
-    font-size: 3vh; line-height: 1.6; box-shadow: 0 1vh 4vh rgba(0,0,0,.5);
-}
-#help[hidden] { display: none; }
-#help h2 { font-size: 4vh; margin-bottom: 2vh; font-family: var(--num); text-transform: uppercase; letter-spacing: .04em; }
-#help b { display: inline-block; min-width: 6vw; }
-#help .muted { color: var(--muted); font-size: 2.2vh; margin-top: 2vh; }
+/* ---------- remote menu (OK) ---------- */
+/* Positions are the Paper drawing's 1920x1080 ones: 10.8px = 1vh. The pad is
+   centred, so the side labels hang off the middle of the screen. */
+#remote-menu { position: fixed; inset: 0; z-index: 11; background: var(--bg); font-family: var(--num); }
+#remote-menu[hidden] { display: none; }
+.rm-head { position: absolute; left: 3vw; right: 3vw; top: 8.5vh; display: flex; justify-content: space-between; align-items: center; }
+.rm-title { font-size: 7vh; line-height: 7.4vh; font-weight: 800; text-transform: uppercase; }
+#rm-version { font-size: 3.7vh; font-weight: 600; color: var(--muted); }
+.rm-pad { position: absolute; left: calc(50% - 20.37vh); top: 29.44vh; width: 40.74vh; height: 40.74vh; }
+.rm-pad .ring { fill: #0f2148; stroke: var(--text); stroke-width: 4; }
+.rm-pad .ok { fill: var(--text); }
+.rm-pad path { fill: none; stroke: var(--text); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.rm-pad path.off { stroke: var(--dim); }
+.rm-ok { position: absolute; left: 0; right: 0; top: 46.3vh; text-align: center; font-size: 6.7vh; line-height: 7vh; font-weight: 800; color: var(--bg); }
+.rm-key { position: absolute; display: flex; flex-direction: column; gap: .4vh; white-space: nowrap; }
+.rm-key[hidden] { display: none; }
+.rm-key b { font-size: 7vh; line-height: 7.4vh; font-weight: 800; }
+.rm-key span { font-size: 3.7vh; line-height: 4.3vh; font-weight: 600; color: var(--muted); }
+.rm-key[data-dir="up"], .rm-key[data-dir="down"] { left: 0; right: 0; align-items: center; }
+.rm-key[data-dir="up"] { bottom: calc(100vh - 28.2vh); }
+.rm-key[data-dir="down"] { top: 72.2vh; }
+.rm-key[data-dir="left"] { right: calc(50% + 24.3vh); top: 43.9vh; align-items: flex-end; }
+.rm-key[data-dir="right"] { left: calc(50% + 24.3vh); top: 43.9vh; }
+.rm-foot { position: absolute; left: 3vw; right: 3vw; top: 87.8vh; padding-top: 2.2vh; border-top: 1px solid var(--edge); display: flex; justify-content: space-between; }
+.rm-foot > div { display: flex; align-items: center; gap: 1.15vw; font-size: 4.4vh; font-weight: 700; }
+.rm-foot > div[hidden] { display: none; }
+.rm-foot i { font-style: normal; font-size: 3.7vh; font-weight: 800; height: 6.7vh; padding: 0 1.45vw; border-radius: 1.5vh; display: flex; align-items: center; background: var(--text); color: var(--bg); }
+.rm-foot i.yellow { background: #f2b90f; }
 
 #toast {
     /* centred over the split table, clear of the header targets and the live tiles */
@@ -208,7 +227,7 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
     box-shadow: 0 1vh 4vh rgba(0,0,0,.5);
 }
 
-/* ---------- button test (hold OK on Setup) ---------- */
+/* ---------- button test (Yellow on Setup) ---------- */
 #keytest { position: fixed; inset: var(--strip) 0 0; z-index: 13; background: var(--bg); padding: 2.6vh 3vw; display: flex; flex-direction: column; gap: 2vh; font-family: var(--num); }
 #keytest[hidden] { display: none; }
 .kt-head { display: flex; justify-content: space-between; align-items: flex-start; }

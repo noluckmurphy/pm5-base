@@ -7,8 +7,6 @@
 // matches no button is kept in `other` under its own name.
 
 const keyTestLogic = {
-    HOLD_MS: 1000,          // hold OK this long on Setup to open the test
-
     GROUPS: [
         { cap: 'Arrows and OK', buttons: [
             { id: 'up', label: '↑', names: ['DPAD_UP'] },
