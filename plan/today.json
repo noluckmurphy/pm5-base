@@ -744,7 +744,7 @@
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
         "Piece 2 is where the fade lives: hold the rate, not the force.",
-        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤9, rate 28+, reps 1–2 within 1.5s)."
       ]
     },
     "2027-01-01": {
@@ -927,7 +927,7 @@
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
         "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:45.7 (set it on the PM5 as a second piece).",
-        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤9, rate 28+, reps 1–2 within 1.5s)."
       ]
     },
     "2027-01-10": {
@@ -1074,7 +1074,7 @@
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
         "Pyramid down: 1000m @ 1:47.2, 750m @ 1:47.2, 250m at r32. Set as a variable interval on the PM5.",
-        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
+        "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤9, rate 28+, reps 1–2 within 1.5s)."
       ]
     },
     "2027-01-16": {
@@ -1159,7 +1159,7 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Sets the test opening: RPE ≤8 at r28+ opens at 1:47.2, otherwise 1:48."
+        "Sets the test opening: RPE ≤8 at r28+ opens at 1:47.2, otherwise 1:47.7."
       ]
     },
     "2027-01-20": {
