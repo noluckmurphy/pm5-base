@@ -48,8 +48,8 @@ const fileOn = (prefix) => files.find(f => (f.startedAt ?? '').startsWith(prefix
 const zone2Row = JSON.parse(readFileSync(join(HERE, 'fixtures/zone2-row.json'), 'utf8'));
 
 // ---- the scenes: how to get there from launch ----
-const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
-const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
+export const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
+export const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
 // The Zone 2 row up to `at` seconds, in one of the game views. By 1778 HR is
 // 144 (over the 137 ceiling) in the closing push; at 1712 it's 137, still in.
 const game = (view, at) => async (page) => {
@@ -96,11 +96,13 @@ export const SCENES = {
     'log-list': toPage(3),
     'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
     'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },
-    // Hold OK on Setup, then a few presses and one key that is on no button.
+    // OK: the remote menu, with the PM5 lost (its banner must not show over it).
+    'menu-setup': async (page) => { await page.evaluate(() => window.pm5native.onState('disconnected', '{}')); await keys('Enter')(page); },
+    'menu-finish': async (page) => { await SCENES['finish-compare'](page); await keys('Enter')(page); },
+    // Yellow on Setup, then a few presses and one key that is on no button.
     'button-test': async (page) => {
         await page.evaluate(() => {
-            const down = (repeat, at) => { const e = new KeyboardEvent('keydown', { key: 'Enter', repeat }); Object.defineProperty(e, 'timeStamp', { value: at }); document.dispatchEvent(e); };
-            down(false, 5000); down(true, 5500); down(true, 6050);
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ColorF2Yellow' }));
             for (const k of ['DPAD_UP', 'DPAD_DOWN', 'DPAD_CENTER', '1', '2', 'SETTINGS', 'PROG_RED']) window.ergtvKey(`KEYCODE_${k}`);
         });
     },
@@ -108,9 +110,9 @@ export const SCENES = {
     'plan-targets': async (page) => { await toPage(4)(page); await keys('ArrowRight')(page); },
 };
 
-const settle = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
+export const settle = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
 
-function serve() {
+export function serve() {
     const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
     const srv = createServer((req, res) => {
         const p = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -133,7 +135,8 @@ function fakeBridge({ plan, files }) {
     };
 }
 
-async function shoot(browser, origin, name) {
+// A page at the TV's size, connected to a PM5, on Setup.
+export async function openTv(browser, origin) {
     const ctx = await browser.newContext({ viewport: { width: TV.width, height: TV.height }, deviceScaleFactor: TV.scale, timezoneId: 'America/Chicago', locale: 'en-US' });
     const page = await ctx.newPage();
     await page.clock.setFixedTime(new Date(NOW));
@@ -143,6 +146,17 @@ async function shoot(browser, origin, name) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => document.querySelector('#strip-status-text')?.textContent === 'PM5 connected');
     await settle(page);
+    return { ctx, page };
+}
+
+// No hinting or LCD text, so glyphs rasterise the same on any Linux box.
+export const launch = () => chromium.launch({
+    env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') },
+    args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning'],
+});
+
+async function shoot(browser, origin, name) {
+    const { ctx, page } = await openTv(browser, origin);
     await SCENES[name](page);
     await page.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.opacity = '0'; });
     await settle(page);
@@ -201,11 +215,7 @@ async function main() {
     mkdirSync(BASE, { recursive: true }); mkdirSync(OUT, { recursive: true });
     const srv = await serve();
     const origin = `http://127.0.0.1:${srv.address().port}`;
-    // No hinting or LCD text, so glyphs rasterise the same on any Linux box.
-    const browser = await chromium.launch({
-        env: { ...process.env, FONTCONFIG_FILE: join(HERE, 'fonts.conf') },
-        args: ['--font-render-hinting=none', '--disable-lcd-text', '--disable-font-subpixel-positioning'],
-    });
+    const browser = await launch();
     let failed = 0;
     try {
         for (const name of names) {
@@ -235,4 +245,4 @@ async function main() {
     }
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e); process.exit(1); });

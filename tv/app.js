@@ -783,6 +783,7 @@ function render() {
     renderTargetText(t, hasTarget);
     nav = navLogic.follow(nav, phaseNow());
     if (keyTest && phaseNow() !== 'setup') closeKeyTest();      // rowing started
+    if (menu && (navLogic.locked(phaseNow()) || nav.page !== menuPage)) closeMenu();
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
     if (nav.page !== shownPage) { if (nav.page === 'log' || nav.page === 'plan') lpRecent(true); shownPage = nav.page; }
@@ -1908,7 +1909,7 @@ function startNative() {
     wire(m);
     showConn('Starting Bluetooth…');
     m.connect().catch(err => showConn('Bluetooth problem', err.message));
-    try { setText($('#help-version'), `App ${window.PM5Android.appVersion()}`); } catch { /* old app */ }
+    try { setText($('#rm-version'), `Erg TV ${window.PM5Android.appVersion()}`); } catch { /* old app */ }
 }
 
 function startWeb(kind) {
@@ -1933,7 +1934,6 @@ function startWeb(kind) {
 }
 
 // ---------- remote / keyboard ----------
-let helpTimer = null;
 function toast(text) {
     let el = $('#toast');
     if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
@@ -1987,6 +1987,7 @@ const arrowsLocked = (key) => {
 // Remote Back (Android: MainActivity asks here first; desktop: Esc).
 // Returns true when the page used it, false when the app should close.
 window.ergtvBack = () => {
+    closeMenu();                 // its "Other pages": straight on to the strip
     // Back closes the plan change menu first.
     if (nav.page === 'plan' && nav.focus === 'screen' && pl.menu) { pl.menu = null; queueRender(); return true; }
     const r = navLogic.key(nav, 'Back', { phase: phaseNow(), now: Date.now() });
@@ -1997,16 +1998,14 @@ window.ergtvBack = () => {
 };
 
 // ---------- button test (keytest.js) ----------
-// Hold OK on Setup, before the first stroke. While it's open MainActivity
+// Yellow on Setup or in the remote menu, before the first stroke. While it's
+// open MainActivity
 // sends every key here (window.ergtvKey) instead of to the page.
 let keyTest = null;              // keyTestLogic state while open
-let okDownAt = null;             // when OK went down on Setup
-let okInstalls = false;          // that press started with an app update on offer
 
 function openKeyTest() {
     keyTest = keyTestLogic.initial();
-    $('#help').hidden = true;
-    clearTimeout(helpTimer);
+    closeMenu();
     if (NATIVE) window.PM5Android.keyTest?.(true);
     slog('button test open');
     renderKeyTest();
@@ -2064,6 +2063,19 @@ function onKey(e) {
         if (!window.ergtvBack() && !NATIVE) toast('Back again would close the app on the TV');
         e.preventDefault(); return;
     }
+    if (e.key === remoteMenuLogic.YELLOW && (menu || nav.page === 'setup') && phaseNow() === 'setup') {
+        if (!e.repeat) openKeyTest();
+        e.preventDefault(); return;
+    }
+    if (menu) {
+        const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+        // A labelled arrow closes the menu and does its job on the page.
+        if (!dir || !menu[dir]) {
+            if (e.key === 'Enter' && !e.repeat) closeMenu();
+            e.preventDefault(); return;
+        }
+        closeMenu();
+    }
     // The strip has the focus: arrows pick a page, OK opens it.
     if (nav.focus === 'strip') {
         const r = navLogic.key(nav, e.key, { phase: phaseNow(), now: Date.now() });
@@ -2079,12 +2091,53 @@ function onKey(e) {
     onRaceKey(e);
 }
 
-const toggleHelp = () => {
-    const h = $('#help');
-    h.hidden = !h.hidden;
-    clearTimeout(helpTimer);
-    if (!h.hidden) helpTimer = setTimeout(() => { h.hidden = true; }, 10000);
-};
+// ---------- remote menu (remotemenu.js) ----------
+let menu = null;                 // the labels while it's open
+let menuPage = null;             // the page it was opened on
+let menuTimer = null;
+const MENU_MS = 20000;
+
+function openMenu() {
+    const t = target();
+    const views = zone2Logic.unlocked(t.preset);
+    const boat = t.preset === 'free' || Number.isFinite(t.fast);
+    if (navLogic.locked(phaseNow())) {
+        toast(remoteMenuLogic.rowingHint({ resting: tvLogic.isRest(state.workoutState), boat, boatOnly: t.preset === 'free', views }));
+        return;
+    }
+    const like = suggestion();
+    menu = remoteMenuLogic.labels({
+        page: nav.page, phase: phaseNow(), ideas: showingWods(t), boat, views,
+        suggest: like ? tvLogic.PRESETS[like.preset].label : null,
+        compare: !!lastFinish?.saved?.ok,
+    });
+    menuPage = nav.page;
+    clearTimeout(menuTimer);
+    menuTimer = setTimeout(closeMenu, MENU_MS);
+    slog(`menu open page=${nav.page}`);
+    renderMenu();
+}
+
+function closeMenu() {
+    if (!menu) return;
+    menu = null;
+    clearTimeout(menuTimer);
+    renderMenu();
+}
+
+function renderMenu() {
+    const el = $('#remote-menu');
+    el.hidden = !menu;
+    if (!menu) return;
+    for (const dir of ['up', 'down', 'left', 'right']) {
+        const key = el.querySelector(`.rm-key[data-dir="${dir}"]`);
+        key.hidden = !menu[dir];
+        el.querySelector(`path[data-dir="${dir}"]`).classList.toggle('off', !menu[dir]);
+        setText(key.querySelector('b'), menu[dir]?.[0] ?? '');
+        setText(key.querySelector('span'), menu[dir]?.[1] ?? '');
+    }
+    $('#rm-yellow').hidden = !menu.yellow;
+}
 
 // Finish: arrows and digits pick the RPE, OK saves the session.
 function onFinishKey(e) {
@@ -2104,7 +2157,7 @@ function onFinishKey(e) {
         finishTab = ($('#page-finish').dataset.view === 'compare') ? 'pieces' : 'compare';
         queueRender(); e.preventDefault(); return;
     }
-    if (e.key === 'Enter') { toggleHelp(); e.preventDefault(); }
+    if (e.key === 'Enter') { if (!e.repeat) openMenu(); e.preventDefault(); }
 }
 
 // Setup: ← → session type, ↑ ↓ the pace boat (or workout ideas in PM5 only).
@@ -2124,30 +2177,16 @@ function onSetupKey(e) {
             if (showingWods(target())) { wodBucket = Math.min(wodLogic.BUCKETS.length - 1, wodBucket + 1); queueRender(); }
             else moveBoat(1, e);                      // slower
             break;
-        // Holding OK opens the button test. A tap opens the help, or installs a
-        // waiting update; that waits for the key to come up (onKeyUp), so a hold
-        // never starts an install.
-        case 'Enter': {
-            const now = e.timeStamp || performance.now();
-            if (!e.repeat) { okDownAt = now; okInstalls = updateOffered(); if (!okInstalls) toggleHelp(); }
-            else if (okDownAt !== null && now - okDownAt >= keyTestLogic.HOLD_MS) {
-                okDownAt = null;
-                if (phaseNow() === 'setup') openKeyTest();
-            }
+        // OK installs a waiting update, else it opens the remote menu. Not on a
+        // repeat, so the OK that opened this page can't start an install.
+        case 'Enter':
+            if (e.repeat) break;
+            if (updateOffered()) window.PM5Android.updateInstall(); else openMenu();
             break;
-        }
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;
     }
     e.preventDefault();
-}
-
-function onKeyUp(e) {
-    if (e.key !== 'Enter') return;
-    const tapped = okDownAt !== null && okInstalls;
-    okDownAt = null;
-    okInstalls = false;
-    if (tapped && nav.page === 'setup' && updateOffered()) window.PM5Android.updateInstall();
 }
 
 // Race: the boat between pieces, coaching cards in a long rest.
@@ -2191,7 +2230,7 @@ function onRaceKey(e) {
             break;
         case 'ArrowUp': moveBoat(-1, e); break;
         case 'ArrowDown': moveBoat(1, e); break;
-        case 'Enter': toggleHelp(); break;
+        case 'Enter': if (!e.repeat) openMenu(); break;
         case 'f': if (!NATIVE) toggleFullscreen(); break;
         default: return;
     }
@@ -2216,7 +2255,6 @@ const toggleFullscreen = () => {
 // ---------- startup ----------
 document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', onKey);
-    document.addEventListener('keyup', onKeyUp);
     loadPlan();
     render();
     // clock, the strip's 5s idle timeout and the RPE countdown

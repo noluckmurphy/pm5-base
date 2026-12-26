@@ -41,6 +41,24 @@ example/               the demo app (all other DOM-touching code)
 test/                  node tests for the pure lib/ modules
 ```
 
+## UI changes: Paper first
+
+Kyle's rule (Dec 24 2026), for any change to what a screen looks like, in
+`tv/`, `example/` or `ui/`:
+
+1. **Draw it in Paper before writing UI code**, or build a prototype. For Erg
+   TV use a 1920x1080 frame and the sizes in `visual/README.md`. Give Kyle the
+   link and wait for their pick.
+2. Build it to match the drawing.
+3. Run `node visual/walk.mjs` (presses every remote key on every page and fails
+   on text that is off-screen, cut off, half covered or tiny) and
+   `node visual/shoot.mjs`, and look at the screenshots yourself. Add a scene to
+   `visual/shoot.mjs` for any new screen or overlay.
+4. Put the Paper link and a screenshot of the built screen in the PR.
+
+Erg TV is read from a rowing seat across the room: a few big words, not
+paragraphs.
+
 ## Running it
 
 Serve the repo root with any static file server and open `example/index.html`
