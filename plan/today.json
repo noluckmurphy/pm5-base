@@ -1871,6 +1871,31 @@
       "rates": "26 / 26",
       "spread": 0.1,
       "file": "2026-12-24-1513-threshold-2x2000m.json"
+    },
+    {
+      "date": "2026-12-26",
+      "type": "max",
+      "title": "Race pace · 3×750m",
+      "workout": "3×750m / 2:00r",
+      "detail": "2,250m · RPE pending",
+      "avg": 105.9,
+      "verdict": "1.1s under",
+      "tone": "good",
+      "note": "1:45.6 / 1:45.7 / 1:46.5 vs the 1:47 target, rate 29/28/28. A foot slip about 35m into rep 3 (one 2.5s recovery, that stroke at 1:55) cost about 1s; rep 3 still closed 1:45.8.",
+      "rpe": null,
+      "hr": 150,
+      "hrRange": [
+        115,
+        168
+      ],
+      "splits": [
+        105.6,
+        105.7,
+        106.5
+      ],
+      "rates": "29 / 28 / 28",
+      "spread": 0.9,
+      "file": "2026-12-26-1308-max-3x750m.json"
     }
   ],
   "targets": {
@@ -2081,6 +2106,11 @@
       "at": "2026-12-24T21:45:00Z",
       "by": "claude",
       "summary": "Logged Dec 24 threshold 2×2000m (1:54.6, RPE 7, qualifying 1 of 2)"
+    },
+    {
+      "at": "2026-12-26T19:40:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 26 race pace 3×750m (1:45.9, RPE pending)"
     }
   ],
   "updatedBy": "claude"
