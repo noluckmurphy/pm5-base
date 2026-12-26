@@ -715,19 +715,19 @@
       "kind": "row",
       "preset": "max",
       "title": "Race pace · 2×1000m",
-      "sub": "@ 1:47.5 · r28–30 · scored",
+      "sub": "@ 1:47.2 · r28–30 · scored",
       "short": "race",
       "scored": true,
-      "label": "Race pace 2×1000m / 3:00r @ 1:47.5",
+      "label": "Race pace 2×1000m / 3:00r @ 1:47.2",
       "piece": {
         "kind": "distance",
         "total": 1000,
         "reps": 2,
         "rest": 180
       },
-      "fast": 107.0,
-      "slow": 108.0,
-      "pace": 107.5,
+      "fast": 106.7,
+      "slow": 107.7,
+      "pace": 107.2,
       "rateLo": 28,
       "rateHi": 30,
       "warmup": {
@@ -735,7 +735,7 @@
         "text": "10′ easy, then 3 × 10 strokes at r30"
       },
       "main": {
-        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+        "text": "Boat on 1:47.2. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
       },
       "cooldown": {
         "min": 8,
@@ -898,19 +898,19 @@
       "kind": "row",
       "preset": "max",
       "title": "Race pace · 1500m + 500m",
-      "sub": "@ 1:48.5 · r28–30 · scored",
+      "sub": "@ 1:48.2 · r28–30 · scored",
       "short": "race",
       "scored": true,
-      "label": "Race pace 1500m @ 1:48.5, 3:00r, 500m @ 1:46",
+      "label": "Race pace 1500m @ 1:48.2, 3:00r, 500m @ 1:45.7",
       "piece": {
         "kind": "distance",
         "total": 1500,
         "reps": 1,
         "rest": 0
       },
-      "fast": 108.0,
-      "slow": 109.0,
-      "pace": 108.5,
+      "fast": 107.7,
+      "slow": 108.7,
+      "pace": 108.2,
       "rateLo": 28,
       "rateHi": 30,
       "warmup": {
@@ -918,7 +918,7 @@
         "text": "10′ easy, then 3 × 10 strokes at r30"
       },
       "main": {
-        "text": "Boat on 1:48.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+        "text": "Boat on 1:48.2. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
       },
       "cooldown": {
         "min": 8,
@@ -926,7 +926,7 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:46 (set it on the PM5 as a second piece).",
+        "The 1500m covers the exact stretch you faded in. 500m after 3:00 rest at 1:45.7 (set it on the PM5 as a second piece).",
         "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
@@ -1045,19 +1045,19 @@
       "kind": "row",
       "preset": "max",
       "title": "Race pace · 1000/750/250",
-      "sub": "@ 1:47.5 · r28–30 · scored",
+      "sub": "@ 1:47.2 · r28–30 · scored",
       "short": "race",
       "scored": true,
-      "label": "Race pace 1000m, 750m, 250m / 2:00r @ 1:47.5",
+      "label": "Race pace 1000m, 750m, 250m / 2:00r @ 1:47.2",
       "piece": {
         "kind": "distance",
         "total": 1000,
         "reps": 1,
         "rest": 120
       },
-      "fast": 107.0,
-      "slow": 108.0,
-      "pace": 107.5,
+      "fast": 106.7,
+      "slow": 107.7,
+      "pace": 107.2,
       "rateLo": 28,
       "rateHi": 30,
       "warmup": {
@@ -1065,7 +1065,7 @@
         "text": "10′ easy, then 3 × 10 strokes at r30"
       },
       "main": {
-        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+        "text": "Boat on 1:47.2. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
       },
       "cooldown": {
         "min": 8,
@@ -1073,7 +1073,7 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Pyramid down: 1000m @ 1:47.5, 750m @ 1:47.5, 250m at r32. Set as a variable interval on the PM5.",
+        "Pyramid down: 1000m @ 1:47.2, 750m @ 1:47.2, 250m at r32. Set as a variable interval on the PM5.",
         "Last rep is open: fastest you can hold with clean form at r28+. It's your shot at a raise (0.3s under the band at RPE ≤7)."
       ]
     },
@@ -1131,19 +1131,19 @@
       "kind": "row",
       "preset": "max",
       "title": "Race pace · 2×1000m",
-      "sub": "@ 1:47.5 · r28–30 · scored",
+      "sub": "@ 1:47.2 · r28–30 · scored",
       "short": "race",
       "scored": true,
-      "label": "Race pace 2×1000m / 5:00r @ 1:47.5",
+      "label": "Race pace 2×1000m / 5:00r @ 1:47.2",
       "piece": {
         "kind": "distance",
         "total": 1000,
         "reps": 2,
         "rest": 300
       },
-      "fast": 107.0,
-      "slow": 108.0,
-      "pace": 107.5,
+      "fast": 106.7,
+      "slow": 107.7,
+      "pace": 107.2,
       "rateLo": 28,
       "rateHi": 30,
       "warmup": {
@@ -1151,7 +1151,7 @@
         "text": "10′ easy, then 3 × 10 strokes at r30"
       },
       "main": {
-        "text": "Boat on 1:47.5. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+        "text": "Boat on 1:47.2. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
       },
       "cooldown": {
         "min": 8,
@@ -1159,7 +1159,7 @@
       },
       "notes": [
         "Rate is the point of this block. Under r28 counts as a pacing miss, even on pace.",
-        "Sets the test opening: RPE ≤8 at r28+ opens at 1:47.5, otherwise 1:48."
+        "Sets the test opening: RPE ≤8 at r28+ opens at 1:47.2, otherwise 1:48."
       ]
     },
     "2027-01-20": {
@@ -1192,19 +1192,19 @@
       "kind": "row",
       "preset": "max",
       "title": "Sharpener · 4×1′",
-      "sub": "@ 1:46.0 · r28–30",
+      "sub": "@ 1:45.7 · r28–30",
       "short": "race",
       "scored": false,
-      "label": "Sharpener 4×1′ @ 1:46 / 2:00r",
+      "label": "Sharpener 4×1′ @ 1:45.7 / 2:00r",
       "piece": {
         "kind": "time",
         "total": 60,
         "reps": 4,
         "rest": 120
       },
-      "fast": 105.5,
-      "slow": 106.5,
-      "pace": 106.0,
+      "fast": 105.2,
+      "slow": 106.2,
+      "pace": 105.7,
       "rateLo": 28,
       "rateHi": 30,
       "warmup": {
@@ -1212,7 +1212,7 @@
         "text": "10′ easy, then 3 × 10 strokes at r30"
       },
       "main": {
-        "text": "Boat on 1:46.0. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
+        "text": "Boat on 1:45.7. Rate 28–30 from stroke 1: lighter, quicker strokes, not longer ones"
       },
       "cooldown": {
         "min": 8,
@@ -1877,12 +1877,12 @@
       "type": "max",
       "title": "Race pace · 3×750m",
       "workout": "3×750m / 2:00r",
-      "detail": "2,250m · RPE pending",
+      "detail": "2,250m · RPE 8",
       "avg": 105.9,
-      "verdict": "1.1s under",
+      "verdict": "strong",
       "tone": "good",
-      "note": "1:45.6 / 1:45.7 / 1:46.5 vs the 1:47 target, rate 29/28/28. A foot slip about 35m into rep 3 (one 2.5s recovery, that stroke at 1:55) cost about 1s; rep 3 still closed 1:45.8.",
-      "rpe": null,
+      "note": "1:45.6 / 1:45.7 / 1:46.5 vs the 1:47 target, rate 29/28/28. A foot slip about 35m into rep 3 (one 2.5s recovery, that stroke at 1:55) cost about 1s; rep 3 still closed 1:45.8. RPE 8: strong under the new race-pace rule, so race-pace targets moved 0.3s faster.",
+      "rpe": 8,
       "hr": 150,
       "hrRange": [
         115,
@@ -1901,10 +1901,10 @@
   "targets": {
     "max": {
       "label": "Max · race pace",
-      "pace": 106.0,
+      "pace": 105.7,
       "beats": 0,
       "misses": 0,
-      "note": "Dec 5 1:45.3 on target. Qualifying: 0.3s under the band's fast end at RPE ≤7. Last rep open."
+      "note": "Raised 0.3s Dec 26 (3×750m 1:45.9 at RPE 8, strong). Race pace counts at RPE ≤9 with rate ≥28 and reps 1–2 within 1.5s; RPE 10 never counts."
     },
     "threshold": {
       "label": "Threshold",
@@ -1921,7 +1921,7 @@
       "note": "Never scored · pace follows the boat",
       "note2": "From measured max 174 (Dec 12 2k test) and resting 52."
     },
-    "rule": "Steps of ~1% watts (0.4s threshold, 0.3s race pace) · two qualifying sessions (one step under, RPE ≤7) or one strong (two steps) → one step faster · two misses → one step easier",
+    "rule": "Steps of ~1% watts (0.4s threshold, 0.3s race pace) · two qualifying (one step under) or one strong (two steps) → one step faster · threshold needs RPE ≤7, race pace RPE ≤9 with r28+ and no fade · two misses → one step easier",
     "hr": {
       "max": 174,
       "rest": 52
@@ -2111,6 +2111,11 @@
       "at": "2026-12-26T19:40:00Z",
       "by": "claude",
       "summary": "Logged Dec 26 race pace 3×750m (1:45.9, RPE pending)"
+    },
+    {
+      "at": "2026-12-26T19:35:00Z",
+      "by": "claude",
+      "summary": "Dec 26 RPE 8 → strong under Kyle's new race-pace rule. Race-pace targets 0.3s faster from Dec 31."
     }
   ],
   "updatedBy": "claude"
