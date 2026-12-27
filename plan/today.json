@@ -708,7 +708,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2026-12-31": {
@@ -782,7 +783,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-03": {
@@ -867,7 +869,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-07": {
@@ -953,7 +956,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-11": {
@@ -1026,7 +1030,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-14": {
@@ -1112,7 +1117,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-18": {
@@ -1185,7 +1191,8 @@
         "text": "Easy"
       },
       "notes": [
-        "If HR passes 137, ease the pace, not the rate."
+        "Hold the boat and let HR drift. Ease only if HR stays over 140 for 2 min.",
+        "Judged on drift (watts per heartbeat, first half vs second) and time spent over 137, not perfect minutes in zone."
       ]
     },
     "2027-01-21": {
@@ -1948,8 +1955,9 @@
       "label": "Zone 2 · heart rate",
       "lo": 125,
       "hi": 137,
-      "note": "Never scored · pace follows the boat",
-      "note2": "From measured max 174 (Dec 12 2k test) and resting 52."
+      "note": "Pace-led: hold the boat, let HR drift. Ease only if over 140 for 2 min.",
+      "note2": "From measured max 174 (Dec 12 2k test) and resting 52.",
+      "soft": 140
     },
     "rule": "Steps of ~1% watts (0.4s threshold, 0.3s race pace) · two qualifying (one step under) or one strong (two steps) → one step faster · threshold needs RPE ≤7, race pace RPE ≤9 with r28+ and no fade · two misses → one step easier",
     "hr": {
@@ -2151,6 +2159,11 @@
       "at": "2026-12-27T23:05:00Z",
       "by": "claude",
       "summary": "Logged Dec 27 long Zone 2 45′ (2:14.1, HR max 139)"
+    },
+    {
+      "at": "2026-12-27T23:10:00Z",
+      "by": "claude",
+      "summary": "Kyle's Zone 2 rule: pace-led, soft edge at 140 for 2 min, judged on decoupling and bpm-min over 137"
     }
   ],
   "updatedBy": "claude"
