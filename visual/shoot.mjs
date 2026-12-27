@@ -47,25 +47,29 @@ const fileOn = (prefix) => files.find(f => (f.startedAt ?? '').startsWith(prefix
 // workouts/ so the Log pages don't change).
 const zone2Row = JSON.parse(readFileSync(join(HERE, 'fixtures/zone2-row.json'), 'utf8'));
 
+// Dec 27 2026, 45:00 Zone 2 at a fixed boat: HR drifts to 138-139 at the end.
+const longRow = JSON.parse(readFileSync(join(HERE, 'fixtures/zone2-long.json'), 'utf8'));
+const hotRow = fileOn('2026-12-04');          // over 140 for 20 minutes
+
 // ---- the scenes: how to get there from launch ----
 export const keys = (...ks) => async (page) => { for (const k of ks) { await page.keyboard.press(k); await settle(page); } };
 export const toPage = (n) => keys('Escape', ...Array(n).fill('ArrowRight'), 'Enter');   // strip order: setup race finish log plan
 // The Zone 2 row up to `at` seconds, in one of the game views. By 1778 HR is
 // 144 (over the 137 ceiling) in the closing push; at 1712 it's 137, still in.
-const game = (view, at) => async (page) => {
-    const strokes = zone2Row.strokes.filter(e => !e.rest && e.at <= at);
-    await page.evaluate(([view, at, strokes]) => {
-        manual = { date: todayKey(), preset: 'zone2', shift: 0, boat: null };
+const game = (view, at, row = zone2Row) => async (page) => {
+    const strokes = row.strokes.filter(e => !e.rest && e.at <= at);
+    await page.evaluate(([view, at, strokes, total, boat]) => {
+        manual = { date: todayKey(), preset: 'zone2', shift: 0, boat };
         z2View = view;
         const { inject, session } = window.pm5tv;
         const last = strokes[strokes.length - 1];
-        inject({ workoutDuration: 1800, workoutDurationType: 0, workoutType: 5, intervalCount: 0 });
+        inject({ workoutDuration: total, workoutDurationType: 0, workoutType: 5, intervalCount: 0 });
         inject({ elapsedTime: 1, distance: 3, workoutState: 1, strokeState: 2, heartRate: 91 });
         const log = session().strokes;
         log.entries = strokes;
         log._t0 = Date.now() - at * 1000;
         inject({ elapsedTime: at, distance: last.d, workoutState: 1, strokeState: 2, currentPace: last.pace, strokeRate: last.rate, heartRate: last.hr });
-    }, [view, at, strokes]);
+    }, [view, at, strokes, row.program?.total ?? 1800, row === zone2Row ? null : row.plan?.boat ?? null]);
 };
 export const SCENES = {
     'setup': async () => {},
@@ -90,9 +94,15 @@ export const SCENES = {
         });
     },
     'z2-rhythm': game('rhythm', 1712),
-    'z2-rhythm-hr-high': game('rhythm', 1778),
-    'z2-channel-hr-high': game('channel', 1778),
-    'z2-bullseye-hr-high': game('bullseye', 1778),
+    'z2-rhythm-hr-high': game('rhythm', 2300, hotRow),
+    'z2-rhythm-soft-edge': game('rhythm', 2560, longRow),       // 138-139: not high
+    'z2-numbers-soft-edge': game('numbers', 2560, longRow),
+    'z2-numbers-hr-high': game('numbers', 2300, hotRow),
+    'z2-channel-soft-edge': game('channel', 2560, longRow),
+    'finish-zone2': (page) => page.evaluate((f) => window.pm5tv.showSaved(f), longRow),
+    'finish-zone2-hot': (page) => page.evaluate((f) => window.pm5tv.showSaved(f), hotRow),
+    'z2-channel-hr-high': game('channel', 2300, hotRow),
+    'z2-bullseye-hr-high': game('bullseye', 2300, hotRow),
     'log-list': toPage(3),
     'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
     'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },

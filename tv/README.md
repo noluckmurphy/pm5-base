@@ -48,16 +48,19 @@ Five pages sit behind a thin strip at the top (`nav.js`, pinned by
   8-minute warm-up), Bullseye (each stroke's rate and watts against the
   boat) and Rhythm (drive:recovery and drive length against your own last
   20 strokes). Every other session type is locked to the numbers, so ← →
-  only shows "Views locked". Nothing scores while HR is over the Zone 2
-  ceiling; the only sign of it is the HR tile ("7 over 137 · ease off") and
+  only shows "Views locked". Zone 2 is led by pace:
+  HR counts as high only after 2 minutes over the soft edge
+  (`targets.zone2.soft`, 140). Then nothing scores, and the only sign of it is
+  the HR tile ("over 140 · ease off") and
   a greyed streak, so nothing covers or recolours the game. The stats row
   puts each target under its number. The last view and the best streaks
   are remembered. Logic:
   `zone2.js` (tested in `test/zone2.test.mjs`).
 * **Finish**: pieces, the RPE prompt and whether the file reached the log.
   After the save, ← → flips to **today vs the last similar row**
-  (`compare.js`, pinned by `test/compare.test.mjs`): HR creep per 10 min,
-  minutes in Zone 2, watts per heartbeat, avg pace, a verdict, an HR overlay
+  (`compare.js`, pinned by `test/compare.test.mjs`): on Zone 2 days drift
+  (watts per heartbeat, first half vs second after 8 minutes, good under 5%)
+  and beats × minutes over 137; watts per heartbeat, avg pace, a verdict, an HR overlay
   and the 2k countdown. The comparison reads the session files kept on the
   TV (`PM5Android.recentWorkouts`).
 * **Log**: this block's sessions, newest first (`logplan.js`, pinned by

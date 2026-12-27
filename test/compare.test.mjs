@@ -128,3 +128,37 @@ test('pace change: same pace over clearly more work is better; faster over less 
     const shortRest = { ...base, program: { ...base.program, rest: 180 }, totals: { avgPace: 117, distance: 3000 } };
     assert.equal(C.paceChange(shortRest, { ...base, program: { ...base.program, rest: 300 } }), 'less rest');
 });
+
+// ---------- Zone 2, led by pace (Kyle, Dec 27 2026) ----------
+const require = createRequire(import.meta.url);
+const dec27 = require('../visual/fixtures/zone2-long.json');
+const dec4 = require('../visual/fixtures/workouts/2026-12-04-1257-zone2-1x2400s.json');
+const dec6 = require('../visual/fixtures/workouts/2026-12-06-1049-zone2-1x2700s.json');
+
+test('Dec 27 Zone 2: drift and beats over 137 against the rule', () => {
+    const rows = C.rows(dec27, dec6, [125, 137], 140);
+    const by = Object.fromEntries(rows.map(r => [r.key, r]));
+    assert.equal(by.drift.today, 1.5);
+    assert.equal(by.drift.last, 3.8);
+    assert.equal(by.drift.change, 'good');
+    assert.equal(by.beats.today, 2.7);
+    assert.equal(by.beats.change, 'good');               // 139 at most, never over 140
+    assert.equal(by.creep, undefined);
+    assert.equal(rows.at(-1).key, 'zone');                // a footnote, not scored
+    assert.equal(rows.at(-1).change, null);
+    assert.equal(C.verdict(rows).word, 'Steady engine');
+});
+
+test('Dec 4 Zone 2 sat over 140 for 20 minutes: ran hot', () => {
+    const rows = C.rows(dec4, null, [125, 137], 140);
+    assert.equal(rows.find(r => r.key === 'beats').change, 'high');
+    assert.equal(C.verdict(rows).word, 'Ran hot');
+});
+
+test('beats over the zone weigh how far and how long', () => {
+    const at = hr => ({ pieces: [], strokes: Array.from({ length: 11 }, (_, i) => ({ at: i * 3, hr })) });   // 30 s
+    assert.equal(C.beatMinutes(at(138), 137), 0.5);
+    assert.equal(C.beatMinutes(at(141), 137), 2);
+    assert.equal(C.beatMinutes(at(137), 137), 0);
+    assert.equal(C.drift(at(130)), null);                 // too short to split in half
+});

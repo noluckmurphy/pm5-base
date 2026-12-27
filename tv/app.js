@@ -52,6 +52,8 @@ function setHrBaseline(hr) {
 }
 // Zone 2 and Zone 5 as [lo, hi] / { lo, hi } for the HR charts.
 const hrZone2 = () => [hrBounds[0], hrBounds[1] - 1];
+// Zone 2's soft edge: HR over it for 2 minutes is what counts as high.
+const hrSoft = () => zone2Logic.softEdge(planData?.targets?.zone2?.soft, hrZone2()[1]);
 const hrZone5 = () => ({ lo: hrBounds[3], hi: hrMax });
 
 const target = () => {
@@ -730,9 +732,13 @@ function renderLive(t, hasTarget) {
     setText($('#rate-target'), Number.isFinite(t.rateLo) ? `${t.rateLo}–${t.rateHi}` : '');
 
     const zone = tvLogic.hrZone(s.heartRate, hrBounds);
-    $('.live-tile.hr').dataset.zone = String(zone);
+    // On a Zone 2 day HR just over the zone still reads as Zone 2, until it
+    // has been over the soft edge for 2 minutes.
+    const easy = t.preset === 'zone2' && zone > 2 && !resting;
+    const high = easy && zone2Logic.high(session.strokes.entries, hrSoft());
+    $('.live-tile.hr').dataset.zone = String(easy && !high ? 2 : zone);
     setText($('#hr'), zone ? String(s.heartRate) : '--');
-    setText($('#hr-zone'), zone ? `Zone ${zone}` : 'No strap');
+    setText($('#hr-zone'), !zone ? 'No strap' : high ? 'Ease off' : easy ? 'Zone 2' : `Zone ${zone}`);
 
     const left = resting ? null : tvLogic.remaining(s);
     const lastPiece = tracker.pieces[tracker.pieces.length - 1];
@@ -815,15 +821,15 @@ const z2Cache = { key: null, be: null, rh: null };
 
 function z2Scores(t) {
     const entries = session.strokes.entries;
-    const band = hrZone2();
-    const key = `${session.gen}:${entries.length}:${t.preset}:${t.boat}:${band.join('-')}`;
+    const soft = hrSoft();
+    const key = `${session.gen}:${entries.length}:${t.preset}:${t.boat}:${soft}`;
     if (z2Cache.key !== key) {
         const fixed = zone2Logic.target(t, []);
         const targetFor = fixed.auto || !Number.isFinite(fixed.rate) ? (st) => zone2Logic.target(t, st) : fixed;
         z2Cache.key = key;
-        z2Cache.be = zone2Logic.bullseye(entries, band, targetFor);
+        z2Cache.be = zone2Logic.bullseye(entries, soft, targetFor);
         z2Cache.be.target = typeof targetFor === 'function' ? targetFor(zone2Logic.strokes(entries)) : fixed;
-        z2Cache.rh = zone2Logic.rhythm(entries, band);
+        z2Cache.rh = zone2Logic.rhythm(entries, soft);
         if (!z2RecordAtStart || z2RecordAtStart.gen !== session.gen) z2RecordAtStart = { gen: session.gen, ...z2Best };
         const r = zone2Logic.records(z2Best, { bullseye: z2Cache.be.best, rhythm: z2Cache.rh.best });
         if (r.changed) { z2Best = r.records; saved.z2Best = z2Best; persist(); }
@@ -855,14 +861,15 @@ function renderZone2(t, chunk) {
 
     // High HR only ever shows here (Kyle, Dec 24 2026): nothing pops up over
     // the game or recolours it; the streak just goes grey while it's held.
+    // Until HR has been over the soft edge for 2 minutes it reads as Zone 2.
     const zone = tvLogic.hrZone(s.heartRate, hrBounds);
-    const over = zone && !resting ? Math.max(0, s.heartRate - band[1]) : 0;
+    const over = zone && !resting && zone2Logic.high(session.strokes.entries, hrSoft());
     const hrTile = $('.z2-strip .hr');
-    hrTile.dataset.zone = String(zone);
-    hrTile.toggleAttribute('data-over', over > 0);
-    box.toggleAttribute('data-over', over > 0);
+    hrTile.dataset.zone = String(over ? Math.max(3, zone) : Math.min(2, zone));
+    hrTile.toggleAttribute('data-over', !!over);
+    box.toggleAttribute('data-over', !!over);
     setText($('#z2-hr'), zone ? String(s.heartRate) : '--');
-    setText($('#z2-hr-sub'), over ? `${over} over ${band[1]} · ease off` : `Zone 2 · ${band.join('–')}`);
+    setText($('#z2-hr-sub'), over ? `over ${hrSoft()} · ease off` : `Zone 2 · ${band.join('–')}`);
 
     const secs = s.elapsedTime ?? 0, metres = Number.isFinite(s.distance) ? s.distance : 0;
     const p = zone2Logic.progress(chunk, secs, metres);
@@ -877,17 +884,17 @@ function renderZone2(t, chunk) {
     $('#z2-dist-bar').style.width = p.kind === 'distance' ? `${p.done * 100}%` : '0';
 
     if (view === 'channel') renderChannel(band);
-    else if (view === 'bullseye') renderBullseye(t, over > 0);
-    else renderRhythm(t, over > 0);
+    else if (view === 'bullseye') renderBullseye(t, over);
+    else renderRhythm(t, over);
 }
 
 const fmtMinSec = (secs) => tvLogic.formatClock(Math.max(0, Math.floor(secs)));
 
 function renderChannel(band) {
-    const [lo, hi] = band;
+    const [lo, hi] = band, soft = hrSoft();
     const t0 = session.strokes._t0;
     const live = t0 !== null && !tracker.finished && !session.finishedAt;
-    const ch = zone2Logic.channel(session.strokes.entries, band, live ? (Date.now() - t0) / 1000 : undefined);
+    const ch = zone2Logic.channel(session.strokes.entries, [lo, soft], live ? (Date.now() - t0) / 1000 : undefined);
     const last = ch.pts[ch.pts.length - 1];
     const now = live ? (Date.now() - t0) / 1000 : (last?.at ?? 0);
 
@@ -895,7 +902,7 @@ function renderChannel(band) {
     setText($('#ch-gates'), ch.warmup ? `Scoring starts in ${fmtMinSec(ch.warmupLeft)}` : `${ch.streakGates} clean gate${ch.streakGates === 1 ? '' : 's'} in a row`);
     setText($('#ch-pct'), ch.pct === null ? '—' : `${ch.pct}%`);
     setText($('#ch-bumps'), String(ch.bumps.length));
-    $('#ch-note').innerHTML = `Keep your heart rate between the banks, <b>${lo}–${hi}</b>. Every minute is a gate: it scores when that minute's average HR is inside. The first 8 minutes are warm-up and don't count.`;
+    $('#ch-note').innerHTML = `Hold the boat and stay between the banks, <b>${lo}–${soft}</b>. Every minute is a gate: it scores when that minute's average HR is inside. The first 8 minutes are warm-up and don't count.`;
 
     const svg = $('#ch-svg');
     const { W, H } = svgSize(svg);
@@ -909,7 +916,8 @@ function renderChannel(band) {
     const W0 = zone2Logic.WARMUP_SECS;
     // banks
     svg.append(svgEl('rect', { x: pad.l, y: Y(hi), width: W - pad.l - pad.r, height: Y(lo) - Y(hi), fill: 'rgba(52,209,127,.16)' }));
-    for (const v of [hi, lo]) {
+    svg.append(svgEl('rect', { x: pad.l, y: Y(soft), width: W - pad.l - pad.r, height: Y(hi) - Y(soft), fill: 'rgba(52,209,127,.07)' }));   // the soft edge
+    for (const v of [soft, lo]) {
         svg.append(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v), stroke: '#34d17f', 'stroke-width': 3 }));
         svg.append(svgEl('text', { x: pad.l - 10, y: Y(v) + 8, 'text-anchor': 'end', fill: '#34d17f', 'font-size': 24 }, String(v)));
     }
@@ -926,7 +934,7 @@ function renderChannel(band) {
         const g = gates.get(m);
         const future = m * 60 > now;
         const col = future ? 'rgba(154,168,192,.6)' : g ? (g.ok ? 'rgba(52,209,127,.55)' : '#ff5b5b') : 'rgba(154,168,192,.25)';
-        svg.append(svgEl('line', { x1: X(m * 60), x2: X(m * 60), y1: Y(hi) - 16, y2: Y(lo) + 16, stroke: col, 'stroke-width': future ? 3 : 2, 'stroke-dasharray': future ? '8 6' : '' }));
+        svg.append(svgEl('line', { x1: X(m * 60), x2: X(m * 60), y1: Y(soft) - 16, y2: Y(lo) + 16, stroke: col, 'stroke-width': future ? 3 : 2, 'stroke-dasharray': future ? '8 6' : '' }));
         if (m % 5 === 0) svg.append(svgEl('text', { x: X(m * 60), y: H - 8, 'text-anchor': 'middle', fill: '#9aa8c0', 'font-size': 20 }, `${m}′`));
     }
     // trace
@@ -1152,7 +1160,7 @@ function compareData(v) {
     const files = recentFiles();
     const last = compareLogic.pickLast(today, files);
     const zone = hrZone2();
-    const rows = compareLogic.rows(today, last, zone);
+    const rows = compareLogic.rows(today, last, zone, hrSoft());
     const bands = compareLogic.hrBands(today?.plan?.preset, { zone2: zone, zone5: hrZone5() });
     const data = {
         today, last, rows, zone, bands, verdict: last ? compareLogic.verdict(rows) : null,
@@ -1233,6 +1241,8 @@ function cmpValue(key, v) {
     if (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))) return '—';
     switch (key) {
         case 'creep': return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
+        case 'drift': return `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+        case 'beats': return v.toFixed(v < 100 ? 1 : 0);
         case 'zone': return `${v.inZone}/${v.total}`;
         case 'wpb': return v.toFixed(2);
         case 'pace': return tvLogic.formatPace(v);
@@ -1252,16 +1262,19 @@ function renderCompare(v) {
     const lastName = c.last ? `Last ${lastKind} · ${fmtDate(c.last.startedAt)}` : 'No earlier row on the TV';
     setText($('#cmp-with'), lastName);
     setText($('#cmp-last-h'), c.last ? fmtDate(c.last.startedAt) : '');
+    setText($('#cmp-change-h'), c.rows.some(r => r.key === 'drift') ? 'Result' : 'Change');   // Zone 2 is judged on the rule
     const key = JSON.stringify(c.rows.map(r => [r.key, r.today, r.last, r.change]));
     const rowsEl = $('#cmp-rows');
     if (rowsEl.dataset.key !== key) {
         rowsEl.dataset.key = key;
         rowsEl.replaceChildren(...c.rows.map(r => {
-            const row = document.createElement('div'); row.className = 'cmp-row';
+            const row = document.createElement('div'); row.className = r.small ? 'cmp-row small' : 'cmp-row';
             const cell = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
             const td = cell('td', cmpValue(r.key, r.today)); td.dataset.k = r.key;
             const ch = cell('ch', c.last && r.change ? r.change : ''); ch.dataset.c = r.change ?? '';
-            row.append(cell('lab', r.label), td, cell('ls', c.last ? cmpValue(r.key, r.last) : ''), ch);
+            const lab = cell('lab', r.label);
+            if (r.hint) lab.append(cell('hint', r.hint));
+            row.append(lab, td, cell('ls', c.last ? cmpValue(r.key, r.last) : ''), ch);
             return row;
         }));
     }
