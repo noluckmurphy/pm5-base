@@ -1296,7 +1296,8 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
         const o = buckets.get(k) ?? { min: Math.round(p.min * 2) / 2, rest: !!p.rest, s: 0, n: 0 };
         o.s += p.hr; o.n++; buckets.set(k, o);
     }
-    const pts = [...buckets.values()].map(o => ({ min: o.min, rest: o.rest, hr: o.s / o.n })).sort((a, b) => a.min - b.min);
+    const end = Math.max(...series.map(p => p.min));   // the last half minute can round past the end
+    const pts = [...buckets.values()].map(o => ({ min: Math.min(o.min, end), rest: o.rest, hr: o.s / o.n })).sort((a, b) => a.min - b.min);
     const runs = [];
     for (const [i, p] of pts.entries()) {
         const last = runs[runs.length - 1];
@@ -1311,8 +1312,10 @@ function hrLine(series, x, y, el, { color = '#ff5a5f', width = 3.5, fs = 14, mar
     for (const m of compareLogic.hrMarks(series)) {
         for (const [p, up] of [[m.hi, true], [m.lo, false]]) {
             out.push(el('circle', { cx: x(p.min), cy: y(p.hr), r: fs * 0.32, fill: '#fff', stroke: color, 'stroke-width': 2 }));
-            out.push(el('text', { x: Math.min(x(p.min), xMax - fs * 0.8), y: up ? y(p.hr) - fs * 0.55 : y(p.hr) + fs * 1.25, fill: up ? color : '#e8eefc',
-                'font-size': fs, 'font-weight': 800, 'text-anchor': 'middle', class: `hr-mark ${up ? 'hi' : 'lo'}` }, String(Math.round(p.hr))));
+            // The low sits right of its dot: the line climbs through the spot under it.
+            const tx = up ? Math.min(x(p.min), xMax - fs * 0.8) : Math.min(x(p.min) + fs * 0.5, xMax - fs * 1.6);
+            out.push(el('text', { x: tx, y: up ? y(p.hr) - fs * 0.55 : y(p.hr) + fs * 1.1, fill: up ? color : '#e8eefc',
+                'font-size': fs, 'font-weight': 800, 'text-anchor': up ? 'middle' : 'start', class: `hr-mark ${up ? 'hi' : 'lo'}` }, String(Math.round(p.hr))));
         }
     }
     return out;
@@ -1542,8 +1545,7 @@ function renderLogSide(e) {
     setText($('#lg-c2-cap'), 'Heart rate');
     setText($('#lg-c2-right'), e?.hrRange ? `${e.hrRange[0]} → ${e.hrRange[1]}` : e?.hr ? `avg ${e.hr}` : '');
     const f = e ? logPlan.fileFor(e, lpRecent()) : null;
-    const has = drawLogHr($('#lg-hr'), f, `s|${e?.date ?? ''}`);
-    $('#lg-hr').style.display = has ? '' : 'none';
+    const has = !!f && compareLogic.hrSeries(f).length > 0;
     // Just the chart (Kyle, Dec 17: no explainer text here; notes live in the detail view).
     setText($('#lg-c2-text'), has ? '' : e?.hrRange ? `HR ${e.hrRange[0]}–${e.hrRange[1]}` : e ? 'No HR for this one' : '');
     const b = planData?.bench2020?.[e?.type];
@@ -1551,6 +1553,10 @@ function renderLogSide(e) {
     $('#lg-c2-bench').hidden = !bp;
     $('#lg-c2-bench').firstElementChild.textContent = '2020 you';
     setText($('#lg-c2-bench-text'), bp ? `${(bp.label ?? '').replace(/^2020 you\s*·\s*/, '').replace(' pace', '')} · ${e.avg > bp.pace ? '+' : '−'}${Math.abs(e.avg - bp.pace).toFixed(1)}s` : '');
+    // Last, once the tile around it is final: the chart is drawn at the size it
+    // measures, and a hidden or about-to-resize SVG gets stretched (Dec 27).
+    $('#lg-hr').style.display = has ? '' : 'none';
+    drawLogHr($('#lg-hr'), f, `s|${e?.date ?? ''}`);
     setText($('#lg-c3'), lg.view === 'detail' ? '← → session · OK back' : e ? 'OK for splits + strokes →' : '');
 }
 
@@ -1561,8 +1567,9 @@ function renderTrendSide() {
     const tg = planData?.targets?.[lg.type];
     setText($('#lg-c1-cap'), `${logPlan.TYPE_NAMES[lg.type]}${tg && Number.isFinite(tg.beats) ? ` · streak ${tg.beats} of 2` : ''}`);
     setText($('#lg-c1-big'), last ? fmtP(last.avg) : '—');
+    // One line: with a target band, the chart next to it already labels the beat pace.
     setText($('#lg-c1-sub'), last ? [`${logPlan.shortDate(last.date)}`, tr.band ? `target ${fmtP(tr.band[0])}–${fmtP(tr.band[1])}` : '',
-        Number.isFinite(tr.beat) ? `beat ${fmtP(tr.beat)}` : ''].filter(Boolean).join(' · ') : 'No sessions yet');
+        !tr.band && Number.isFinite(tr.beat) ? `beat ${fmtP(tr.beat)}` : ''].filter(Boolean).join(' · ') : 'No sessions yet');
     setText($('#lg-c2-cap'), 'What the trend says');
     setText($('#lg-c2-right'), '');
     $('#lg-hr').style.display = 'none';
@@ -1586,7 +1593,7 @@ function drawLogHr(svg, f, key) {
     const a = series;
     const maxMin = Math.max(1, ...a.map(p => p.min));
     const [lo, hi] = bandRange(bands, a);
-    const fs = Math.min(16, Math.max(13, Math.round(H / 12))), L = fs * 0.6, R = fs * 2.6, T = fs * 1.4, B = fs * 1.6;
+    const fs = Math.min(16, Math.max(13, Math.round(H / 12))), L = fs * 0.6, R = fs * 2.6, T = fs * 1.4, B = fs * 2.2;
     const x = m => L + (m / maxMin) * (W - L - R), y = h => T + (1 - (h - lo) / (hi - lo)) * (H - T - B);
     svg.replaceChildren(
         ...hrBandEls(bands, { x0: L, x1: W - R, y, el: svgEl, fs, gap: 6 }),

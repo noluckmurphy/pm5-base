@@ -62,8 +62,20 @@ const logPlan = {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     },
 
-    // The Erg TV session file for a log row (same local date), if the TV has it.
+    // '2026-12-12-1038', the start of a session file's name.
+    localStamp(iso) {
+        const date = logPlan.localDate(iso);
+        if (!date) return null;
+        const d = new Date(iso);
+        return `${date}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    },
+
+    // The Erg TV session file for a log row, if the TV has it: the one the row
+    // names ('2026-12-12-1038-test-1x2000m.json', local start time), else one
+    // of 10 minutes or more that day. A 2k or 3x750m is under 10 minutes.
     fileFor(row, files) {
+        const named = row?.file && (files ?? []).find(f => row.file.startsWith(`${logPlan.localStamp(f?.startedAt)}-`));
+        if (named) return named;
         return (files ?? []).find(f => logPlan.localDate(f?.startedAt) === row?.date && (f?.totals?.time ?? 0) >= 600) ?? null;
     },
 

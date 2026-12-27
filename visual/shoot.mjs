@@ -95,6 +95,10 @@ export const SCENES = {
     'z2-bullseye-hr-high': game('bullseye', 1778),
     'log-list': toPage(3),
     'log-detail': async (page) => { await toPage(3)(page); await keys('Enter')(page); },
+    // Up one from a session with no heart rate, whose chart is hidden: the next chart must not stretch.
+    'log-list-after-no-hr': async (page) => { await toPage(3)(page); await keys(...Array(22).fill('ArrowDown'), ...Array(13).fill('ArrowUp'))(page); },
+    // A 2k is under 10 minutes and still gets its chart.
+    'log-list-2k': async (page) => { await toPage(3)(page); await keys('ArrowDown', 'ArrowDown')(page); },
     'log-trend': async (page) => { await toPage(3)(page); await keys('ArrowRight', 'ArrowRight', 'ArrowUp')(page); },
     // OK: the remote menu, with the PM5 lost (its banner must not show over it).
     'menu-setup': async (page) => { await page.evaluate(() => window.pm5native.onState('disconnected', '{}')); await keys('Enter')(page); },

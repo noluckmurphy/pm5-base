@@ -477,7 +477,7 @@ body.has-toolbar:not(.toolbar-hidden) .page { margin-top: calc(var(--strip) + 52
 .lg-d-cap2 { margin-top: 3vh; }
 #lg-d-hr { width: 100%; height: 22vh; margin-top: 1vh; }
 #lg-d-hrtext { font-size: 2.6vh; }
-.lg-side { display: grid; gap: var(--gap); grid-template-rows: 1fr 2.2fr .7fr; min-height: 0; }
+.lg-side { display: grid; gap: var(--gap); grid-template-rows: 1.12fr 2.2fr .58fr; min-height: 0; }
 .lg-c1, .lg-c2, .lg-c3 { justify-content: flex-start; }
 #lg-c1-cap { color: var(--on); }
 #lg-c1-big { font-size: 11vh; font-weight: 800; line-height: 1.05; }
