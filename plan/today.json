@@ -1896,6 +1896,36 @@
       "rates": "29 / 28 / 28",
       "spread": 0.9,
       "file": "2026-12-26-1308-max-3x750m.json"
+    },
+    {
+      "date": "2026-12-27",
+      "type": "zone2",
+      "title": "Long Zone 2 · 45:00",
+      "workout": "45:00",
+      "detail": "10,065m",
+      "avg": 134.1,
+      "verdict": "in band",
+      "tone": "good",
+      "note": "Flat 2:13.9–2:14.5 at r19–20. HR drifted 131→137 at the same pace (+1.3 bpm/10 min vs +3.4 on Dec 6). After warm-up 93% of strokes ≤137, 7% at 138, never above 139. Ahead of Dec 6: 26m farther, lower drift.",
+      "rpe": 4,
+      "hr": 133,
+      "hrRange": [
+        107,
+        139
+      ],
+      "splits": [
+        133.2,
+        133.9,
+        134.1,
+        134.2,
+        134.4,
+        134.5,
+        134.4,
+        134.4,
+        133.6
+      ],
+      "rates": "19 / 19 / 19 / 19 / 20 / 20 / 20 / 20 / 20",
+      "file": "2026-12-27-1606-zone2-1x2700s.json"
     }
   ],
   "targets": {
@@ -2116,6 +2146,11 @@
       "at": "2026-12-26T19:35:00Z",
       "by": "claude",
       "summary": "Dec 26 RPE 8 → strong under Kyle's new race-pace rule. Race-pace targets 0.3s faster from Dec 31."
+    },
+    {
+      "at": "2026-12-27T23:05:00Z",
+      "by": "claude",
+      "summary": "Logged Dec 27 long Zone 2 45′ (2:14.1, HR max 139)"
     }
   ],
   "updatedBy": "claude"
