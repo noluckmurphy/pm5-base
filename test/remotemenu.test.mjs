@@ -20,6 +20,11 @@ test('buttons that do nothing have no label', () => {
     assert.deepEqual(M.labels({ page: 'race', phase: 'setup', views: true }).left, ['Previous', 'Race view']);
 });
 
+test('Yellow opens the button test before a row and after it is saved, not in between', () => {
+    const at = (phase) => !!M.labels({ page: 'finish', phase }).yellow;
+    assert.deepEqual(['setup', 'race', 'finish', 'saved'].map(at), [true, false, false, true]);
+});
+
 test('while rowing OK only says which arrows work', () => {
     assert.match(M.rowingHint({ boat: true }), /locked/);
     assert.equal(M.rowingHint({ boat: true, resting: true }), '↑ ↓ move the boat');

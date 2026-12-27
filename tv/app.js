@@ -782,7 +782,7 @@ function render() {
     setText(warn, diff.length ? `Doesn't match the plan: ${diff.join(' · ')}` : '');
     renderTargetText(t, hasTarget);
     nav = navLogic.follow(nav, phaseNow());
-    if (keyTest && phaseNow() !== 'setup') closeKeyTest();      // rowing started
+    if (keyTest && !remoteMenuLogic.canTest(phaseNow())) closeKeyTest();      // rowing started
     if (menu && (navLogic.locked(phaseNow()) || nav.page !== menuPage)) closeMenu();
     renderStrip();
     for (const pg of navLogic.PAGES) $(`#${pageEl[pg]}`).hidden = nav.page !== pg;
@@ -1998,7 +1998,7 @@ window.ergtvBack = () => {
 };
 
 // ---------- button test (keytest.js) ----------
-// Yellow on Setup or in the remote menu, before the first stroke. While it's
+// Yellow on Setup or in the remote menu, unless a workout is on. While it's
 // open MainActivity
 // sends every key here (window.ergtvKey) instead of to the page.
 let keyTest = null;              // keyTestLogic state while open
@@ -2063,7 +2063,7 @@ function onKey(e) {
         if (!window.ergtvBack() && !NATIVE) toast('Back again would close the app on the TV');
         e.preventDefault(); return;
     }
-    if (e.key === remoteMenuLogic.YELLOW && (menu || nav.page === 'setup') && phaseNow() === 'setup') {
+    if (e.key === remoteMenuLogic.YELLOW && (menu || nav.page === 'setup') && remoteMenuLogic.canTest(phaseNow())) {
         if (!e.repeat) openKeyTest();
         e.preventDefault(); return;
     }
