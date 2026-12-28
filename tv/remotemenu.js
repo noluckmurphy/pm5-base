@@ -10,13 +10,17 @@ const remoteMenuLogic = {
     // the TV's WebView (seen in the TV log, Dec 24 2026).
     YELLOW: 'ColorF2Yellow',
 
+    // The button test takes over the screen and every key, so not from the
+    // first stroke until the workout is saved.
+    canTest: (phase) => phase === 'setup' || phase === 'saved',
+
     // page: 'setup' | 'race' | 'finish'; phase: navLogic.phase()
     // ideas: Setup shows the Concept2 workout ideas; boat: ↑ ↓ move a pace boat
     // suggest: name of the session type → would switch to, or null
     // views: ← → switch the Race views; compare: Finish has its two views
     // Returns { up, down, left, right, yellow }, each [big, small] or null.
     labels({ page, phase, ideas = false, boat = false, suggest = null, views = false, compare = false }) {
-        const none = { up: null, down: null, left: null, right: null, yellow: phase === 'setup' ? ['Button test', ''] : null };
+        const none = { up: null, down: null, left: null, right: null, yellow: remoteMenuLogic.canTest(phase) ? ['Button test', ''] : null };
         if (page === 'finish') {
             const view = compare ? ['Switch view', 'Pieces or vs last row'] : null;
             return { ...none, left: view, right: view };
