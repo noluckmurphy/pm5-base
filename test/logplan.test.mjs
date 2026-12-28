@@ -87,3 +87,13 @@ test('rowedToday: a Just Row warm-up leaves a programmed session on deck', () =>
     // Zone 2 has no programmed piece: a Just Row is the session
     assert.equal(L.rowedToday({ days: { [today]: { kind: 'row' } } }, today, [file('just-row')]), true);
 });
+
+test('a log row finds the file it names, even a 2k under 10 minutes', () => {
+    const at = (h, m) => new Date(2026, 11, 12, h, m).toISOString();
+    const warmup = { startedAt: at(10, 20), totals: { time: 620 } };
+    const twoK = { startedAt: at(10, 38), totals: { time: 437.4 } };
+    const row = { date: '2026-12-12', file: '2026-12-12-1038-test-1x2000m.json' };
+    assert.equal(L.fileFor(row, [warmup, twoK]), twoK);
+    assert.equal(L.fileFor(row, [warmup]), warmup);           // not on the TV: same day, as before
+    assert.equal(L.fileFor({ date: '2026-12-12' }, [twoK]), null);
+});
