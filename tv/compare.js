@@ -182,6 +182,51 @@ const compareLogic = {
         return den > 0 ? Math.round((num / den) * 10 * 10) / 10 : null;
     },
 
+    // ---------- Zone 2, led by pace (Kyle, Dec 27 2026) ----------
+    DRIFT_GOOD: 5,          // %: under this the aerobic base held
+    DRIFT_MIN_SECS: 600,    // needs this much rowing after the warm-up
+
+    // Strokes at work with a heart rate.
+    workStrokes(s) {
+        return (Array.isArray(s?.strokes) ? s.strokes : []).filter(e => !e.rest && !e.after && Number.isFinite(e.at)
+            && e.hr > 0 && e.hr < 255 && !compareLogic.inRest(e, s.pieces));
+    },
+
+    // Aerobic decoupling: how much watts per heartbeat fell from the first
+    // half to the second after the warm-up, in %. Negative = it rose.
+    drift(s) {
+        const from = compareLogic.WARMUP_MIN * 60;
+        const st = compareLogic.workStrokes(s).filter(e => e.at >= from && e.watts > 0);
+        if (!st.length || st[st.length - 1].at - from < compareLogic.DRIFT_MIN_SECS) return null;
+        const mid = (from + st[st.length - 1].at) / 2;
+        const wpb = (half) => half.reduce((a, e) => a + e.watts, 0) / half.reduce((a, e) => a + e.hr, 0);
+        const v = (1 - wpb(st.filter(e => e.at >= mid)) / wpb(st.filter(e => e.at < mid))) * 100;
+        return Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
+    },
+
+    // Beats over `hi` times the minutes spent there: 30 s at +1 is 0.5,
+    // 30 s at +4 is 2.
+    beatMinutes(s, hi) {
+        const st = compareLogic.workStrokes(s);
+        if (!st.length) return null;
+        let sum = 0;
+        for (let i = 1; i < st.length; i++) {
+            const dt = Math.min(10, st[i].at - st[i - 1].at);
+            if (dt > 0) sum += Math.max(0, st[i].hr - hi) * dt / 60;
+        }
+        return Math.round(sum * 10) / 10;
+    },
+
+    // Did HR ever stay over `soft` for `secs` without a break?
+    ranHigh(s, soft, secs = 120) {
+        let since = null;
+        return compareLogic.workStrokes(s).some(e => {
+            if (!(e.hr > soft)) { since = null; return false; }
+            since ??= e.at;
+            return e.at - since >= secs;
+        });
+    },
+
     // Minutes with HR inside [lo, hi], and the workout's minutes.
     zoneMinutes(s, lo, hi) {
         const total = Math.round((s?.totals?.time ?? 0) / 60);
@@ -245,11 +290,20 @@ const compareLogic = {
         return [z2, z5];
     },
 
-    // The rows of the card. zone: [lo, hi] HR band for Zone 2 minutes.
-    rows(today, last, zone) {
+    // The rows of the card. zone: [lo, hi] HR band of Zone 2; soft: its soft
+    // edge. A Zone 2 row with strokes is judged on drift and on the beats over
+    // the zone, against the rule and not against last time; minutes in the
+    // zone are only a footnote. Older rows without strokes keep HR creep.
+    rows(today, last, zone, soft = zone?.[1] + 3) {
         const z2 = today?.plan?.preset === 'zone2';
         const rows = [];
-        if (z2) {
+        const drift = z2 ? compareLogic.drift(today) : null;
+        if (drift !== null) {
+            rows.push({ key: 'drift', label: 'Drift', hint: `good under ${compareLogic.DRIFT_GOOD}%`, today: drift, last: last ? compareLogic.drift(last) : null,
+                change: drift < compareLogic.DRIFT_GOOD ? 'good' : 'high' });
+            rows.push({ key: 'beats', label: `Over ${zone[1]}`, hint: 'beats × minutes', today: compareLogic.beatMinutes(today, zone[1]), last: last ? compareLogic.beatMinutes(last, zone[1]) : null,
+                soft, change: compareLogic.ranHigh(today, soft) ? 'high' : 'good' });
+        } else if (z2) {
             const c = compareLogic.hrCreep(compareLogic.hrSeries(today));
             const cl = last ? compareLogic.hrCreep(compareLogic.hrSeries(last)) : null;
             rows.push({ key: 'creep', label: 'HR creep / 10 min', today: c, last: cl, change: compareLogic.judge(c, cl, { lowerBetter: true, same: 0.5 }) });
@@ -273,10 +327,21 @@ const compareLogic = {
         // Zone 2 pace follows the boat, so it's labelled, not scored.
         const pc = Number.isFinite(p) && Number.isFinite(pl) ? (Math.abs(p - pl) < 0.3 ? 'same' : p > pl ? 'easier' : 'faster') : null;
         rows.push({ key: 'pace', label: 'Avg pace', today: p, last: pl, change: z2 ? pc : compareLogic.paceChange(today, last) });
+        if (drift !== null) {
+            rows.push({ key: 'zone', label: 'Minutes in Zone 2', small: true, today: compareLogic.zoneMinutes(today, zone[0], zone[1]),
+                last: last ? compareLogic.zoneMinutes(last, zone[0], zone[1]) : null, change: null });
+        }
         return rows;
     },
 
     verdict(rows) {
+        const drift = rows.find(r => r.key === 'drift');
+        if (drift) {
+            const beats = rows.find(r => r.key === 'beats');
+            if (beats?.change === 'high') return { word: 'Ran hot', tone: 'worse', line: `Heart rate stayed over ${beats.soft} for 2 minutes or more. Start the next one a little easier.` };
+            if (drift.change === 'high') return { word: 'Drifted', tone: 'same', line: 'Each heartbeat bought fewer watts in the second half. Start the next one a little easier.' };
+            return { word: 'Steady engine', tone: 'better', line: 'You held the pace and your heart rate barely drifted.' };
+        }
         const scored = rows.filter(r => ['better', 'worse', 'same'].includes(r.change));
         const better = scored.filter(r => r.change === 'better').length;
         const worse = scored.filter(r => r.change === 'worse').length;

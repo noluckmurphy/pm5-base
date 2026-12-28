@@ -5,7 +5,9 @@
 // Rules:
 //   - Only Zone 2 and Just Row (PM5 only, preset 'free') can switch. Every
 //     other session type shows the numbers, whatever view was used last.
-//   - When HR is over the Zone 2 ceiling, nothing scores and no streak
+//   - Zone 2 is led by pace (Kyle, Dec 27 2026): hold the boat and let HR
+//     drift. HR only counts as high once it has stayed over the soft edge
+//     (140) for 2 minutes. While it's high nothing scores and no streak
 //     breaks: chasing points must never turn an easy row into threshold.
 // Input is the stroke log (strokes.js entries): { at, hr, rate, watts,
 // driveLen, driveTime, recTime, rest?, after? }, at = seconds since start.
@@ -35,12 +37,32 @@ const zone2Logic = {
         return (entries ?? []).filter(e => !e.rest && !e.after && !e.inRest && Number.isFinite(e.at));
     },
 
-    over(e, band) {
-        return Number.isFinite(band?.[1]) && e.hr > band[1] && e.hr < 255;
+    // ---------- the soft edge ----------
+    SOFT_OVER: 3,              // bpm over the top of Zone 2, when the plan doesn't say
+    HIGH_SECS: 120,
+
+    // targets.zone2.soft from the plan, else the top of Zone 2 + 3.
+    softEdge(planned, hi) {
+        return Number.isFinite(planned) && planned >= hi ? planned : hi + zone2Logic.SOFT_OVER;
+    },
+
+    // Per stroke: has HR been over `soft` without a break for HIGH_SECS?
+    highFlags(entries, soft) {
+        let since = null;
+        return entries.map(e => {
+            if (!(Number.isFinite(soft) && e.hr > soft && e.hr < 255)) { since = null; return false; }
+            since ??= e.at;
+            return e.at - since >= zone2Logic.HIGH_SECS;
+        });
+    },
+
+    // Is HR high now?
+    high(entries, soft) {
+        return zone2Logic.highFlags(zone2Logic.strokes(entries), soft).at(-1) ?? false;
     },
 
     // ---------- Channel: HR between the banks, one gate a minute ----------
-    // band = [lo, hi] (Zone 2, inclusive). nowSecs = the TV clock now.
+    // band = [lo, hi] (Zone 2 up to the soft edge, inclusive). nowSecs = the TV clock now.
     channel(entries, band, nowSecs) {
         const [lo, hi] = band;
         const pts = (entries ?? []).filter(e => !e.after && e.hr > 0 && e.hr < 255 && Number.isFinite(e.at))
@@ -81,7 +103,6 @@ const zone2Logic = {
             pct: allSecs > 0 ? Math.round((inSecs / allSecs) * 100) : null,
             bumps,
             hr: last?.hr ?? null,
-            paused: !!last && last.hr > hi,
             pts,
         };
     },
@@ -124,13 +145,14 @@ const zone2Logic = {
     },
 
     // targetFor(strokesSoFar) lets Just Row's target follow the row.
-    bullseye(entries, band, targetFor) {
+    bullseye(entries, soft, targetFor) {
         const st = zone2Logic.strokes(entries);
+        const high = zone2Logic.highFlags(st, soft);
         const dots = [];
         let streak = 0, best = 0, score = 0, paused = false;
         for (let i = 0; i < st.length; i++) {
             const s = st[i];
-            if (zone2Logic.over(s, band)) { paused = true; continue; }
+            if (high[i]) { paused = true; continue; }
             paused = false;
             const tg = typeof targetFor === 'function' ? targetFor(st.slice(0, i)) : targetFor;
             const h = zone2Logic.hit(s, tg);
@@ -149,15 +171,16 @@ const zone2Logic = {
     REF_STROKES: 20,
     MIN_REF: 8,
 
-    rhythm(entries, band) {
+    rhythm(entries, soft) {
         const st = zone2Logic.strokes(entries).filter(s => s.driveTime > 0 && s.recTime > 0 && s.driveLen > 0);
+        const high = zone2Logic.highFlags(st, soft);
         const hist = [];
         const bars = [];
         let streak = 0, best = 0, paused = false, ref = null;
-        for (const s of st) {
+        for (const [i, s] of st.entries()) {
             const ratio = s.recTime / s.driveTime;
             let verdict = 'warmup';
-            if (zone2Logic.over(s, band)) { paused = true; verdict = 'paused'; }
+            if (high[i]) { paused = true; verdict = 'paused'; }
             else if (hist.length >= zone2Logic.MIN_REF) {
                 paused = false;
                 const win = hist.slice(-zone2Logic.REF_STROKES);

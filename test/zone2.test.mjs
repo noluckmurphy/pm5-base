@@ -35,7 +35,7 @@ test('bullseye: the 2:14.5 boat at r18–20 is 144 W at 19 spm', () => {
 });
 
 test('bullseye on the Dec 15 row: best streak 39', () => {
-    const b = Z.bullseye(row.strokes, BAND, Z.target({ boat: 134.5, rateLo: 18, rateHi: 20 }));
+    const b = Z.bullseye(row.strokes, 140, Z.target({ boat: 134.5, rateLo: 18, rateHi: 20 }));
     assert.equal(b.best, 39);
     assert.ok(b.score > 1500, `score ${b.score}`);
     assert.ok(b.dots.length <= 12);
@@ -51,12 +51,12 @@ test('bullseye scores rings 5/3/2/1 and breaks the streak outside the 3 ring', (
 });
 
 test('Just Row with no boat follows the last 30 strokes', () => {
-    const b = Z.bullseye(row.strokes, BAND, (st) => Z.target({}, st));
+    const b = Z.bullseye(row.strokes, 140, (st) => Z.target({}, st));
     assert.ok(b.best >= 30, `best ${b.best}`);
 });
 
 test('rhythm on the Dec 15 row: best smooth streak 32', () => {
-    const r = Z.rhythm(row.strokes, BAND);
+    const r = Z.rhythm(row.strokes, 140);
     assert.equal(r.best, 32);
     assert.equal(r.bars.length, 12);
     assert.ok(r.ref && Math.abs(r.ref.ratio - 3.2) < 0.4, JSON.stringify(r.ref));
@@ -75,17 +75,29 @@ test('channel: no gates in the 8-minute warm-up, one a minute after', () => {
     assert.equal(c.pct, 100);
 });
 
-test('HR over the ceiling pauses scoring without breaking a streak', () => {
+test('HR is high only after 2 minutes over the soft edge without a break', () => {
+    const at = (secs, hr) => Array.from({ length: secs / 3 + 1 }, (_, i) => ({ at: i * 3, hr }));
+    assert.equal(Z.high(at(117, 141), 140), false);
+    assert.equal(Z.high(at(120, 141), 140), true);
+    assert.equal(Z.high(at(1200, 140), 140), false);        // on the edge is fine for as long as it lasts
+    const dip = at(150, 141); dip[30].hr = 140;             // a dip starts the clock again
+    assert.equal(Z.high(dip, 140), false);
+    assert.equal(Z.high([], 140), false);
+    assert.equal(Z.softEdge(140, 137), 140);
+    assert.equal(Z.softEdge(undefined, 137), 140);
+    assert.equal(Z.softEdge(120, 137), 140);                // a plan edge inside the zone is a mistake
+});
+
+test('high HR pauses scoring without breaking a streak', () => {
     const s = (at, hr, rate = 20, watts = 150) => ({ at, hr, rate, watts, driveLen: 1.3, driveTime: 0.7, recTime: 2.2 });
-    const strokes = [...Array.from({ length: 10 }, (_, i) => s(i * 3, 130)), ...Array.from({ length: 5 }, (_, i) => s(30 + i * 3, 141, 26, 250)), s(48, 132)];
-    const b = Z.bullseye(strokes, BAND, { watts: 150, rate: 20 });
-    assert.equal(b.streak, 11);       // the five hot strokes neither scored nor broke it
-    assert.equal(b.score, 55);
-    const hot = Z.bullseye(strokes.slice(0, 15), BAND, { watts: 150, rate: 20 });
-    assert.equal(hot.paused, true);
-    const r = Z.rhythm(strokes, BAND);
+    const easy = Array.from({ length: 10 }, (_, i) => s(i * 3, 130));
+    const drift = Array.from({ length: 40 }, (_, i) => s(30 + i * 3, 141));      // over the edge, not 2 minutes yet: scores
+    const hot = Array.from({ length: 5 }, (_, i) => s(150 + i * 3, 141, 26, 250));
+    const b = Z.bullseye([...easy, ...drift, ...hot, s(165, 132)], 140, { watts: 150, rate: 20 });
+    assert.equal(b.streak, 51);       // the five hot strokes neither scored nor broke it
+    assert.equal(Z.bullseye([...easy, ...drift, ...hot], 140, { watts: 150, rate: 20 }).paused, true);
+    const r = Z.rhythm([...easy, ...drift, ...hot], 140);
     assert.equal(r.bars.filter(x => x.verdict === 'paused').length, 5);
-    assert.equal(Z.channel(strokes.slice(0, 15), BAND).paused, true);
 });
 
 test('progress: share done and where the piece ends at the average pace', () => {
